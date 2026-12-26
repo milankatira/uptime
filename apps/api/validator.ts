@@ -1,51 +1,32 @@
-import axios from "axios";
 import { Worker } from "bullmq";
-import { prismaClient } from "@repo/db/client";
 import redisConnection from "./lib/redis";
-import { WebsiteStatus } from "@repo/shared/types/website";
-const worker = new Worker(
-    "website-checks",
-    async (job) => {
-        console.log(`Processing job for websiteId: ${job.data.websiteId}`);
-        const { websiteId } = job.data as { websiteId: string };
-        const site = await prismaClient.website.findUnique({
-            where: { id: websiteId },
-        });
-        if (!site) {
-            console.log(`No site found for websiteId: ${websiteId}`);
-            return;
-        }
+import { CHECK_QUEUE } from "./queues/websiteCheckQueue";
+import { scheduleWebsiteChecks } from "./scheduler";
+import { checkWebsite, pruneOldTicks } from "./services/checkService";
 
-        const start = Date.now();
-        let status: WebsiteStatus = WebsiteStatus.Good;
-        try {
-            const resp = await axios.get(site.url, {
-                timeout: site.interval * 1000,
-            });
-            if (resp.status >= 400) status = WebsiteStatus.Bad;
-        } catch (error: any) {
-            console.error(`Error fetching site: ${error?.message}`);
-            status = WebsiteStatus.Bad;
-        } finally {
-            const latency = Date.now() - start;
-            try {
-                await prismaClient.websiteTick.create({
-                    data: {
-                        websiteId,
-                        status,
-                        latency,
-                        createdAt: new Date(),
-                    },
-                });
-            } catch (error) {
-                console.error(`Error creating websiteTick: ${error}`);
-            }
-            console.log(
-                `Job completed for websiteId: ${websiteId} with status: ${status}`,
-            );
-        }
-    },
-    { connection: redisConnection },
+const HOUR = 3_600_000;
+
+const worker = new Worker(
+    CHECK_QUEUE,
+    (job) => checkWebsite(job.data.websiteId),
+    // Checks mostly wait on the network, so one slow site must not hold up the rest.
+    { connection: redisConnection, concurrency: 20 },
 );
+
+worker.on("failed", (job, error) =>
+    console.error(`Check failed for ${job?.data.websiteId}:`, error),
+);
+worker.on("error", (error) => console.error("Worker error:", error));
+
+/** Runs a task now and then on an interval, logging failures. */
+function runEvery(ms: number, name: string, task: () => Promise<void>) {
+    const run = () =>
+        task().catch((error) => console.error(`${name} failed:`, error));
+    run();
+    setInterval(run, ms);
+}
+
+runEvery(HOUR / 12, "Scheduling checks", scheduleWebsiteChecks);
+runEvery(6 * HOUR, "Pruning old checks", pruneOldTicks);
 
 console.log("🔨 Validator running…");

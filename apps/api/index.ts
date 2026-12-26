@@ -9,10 +9,16 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+app.get("/health", (_req, res) => {
+    res.json({ status: "ok" });
+});
+
 app.use("/api/v1", websiteRoutes);
 app.use("/api/v1", incidentRoutes);
 app.use("/api/v1", userRoutes);
 
-app.listen(8080, () => {
-    console.log("Server is running on port 8080 🚀");
+const port = Number(process.env.PORT) || 8080;
+
+app.listen(port, () => {
+    console.log(`Server is running on port ${port} 🚀`);
 });

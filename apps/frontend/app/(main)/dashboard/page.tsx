@@ -254,19 +254,12 @@ function App() {
                           : "bad";
             }
 
-            const totalTicks = sortedTicks.length;
-            const upTicks = sortedTicks.filter(
-                (tick) => tick.status === "Good",
-            ).length;
-            const uptimePercentage =
-                totalTicks === 0 ? 0 : (upTicks / totalTicks) * 100;
-
             const lastChecked = sortedTicks[0]
                 ? new Date(sortedTicks[0].createdAt).toLocaleTimeString()
                 : "Never";
 
             const lastThreeTicks = windows.slice(-3);
-            const lastItems = sortedTicks.slice(-1);
+            const lastItems = sortedTicks.slice(0, 1);
 
             const goodCount = lastItems?.filter(
                 (data) => data.status == "Good",
@@ -290,7 +283,7 @@ function App() {
                 id: website.id,
                 url: website.url,
                 status: derivedStatus,
-                uptimePercentage,
+                uptimePercentage: website.uptimePercentage,
                 lastChecked,
                 uptimeTicks: windows,
                 interval: website.interval,

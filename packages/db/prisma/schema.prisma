@@ -47,6 +47,9 @@ model WebsiteTick {
   status    WebsiteStatus
   latency   Float
   website   Website       @relation(fields: [websiteId], references: [id])
+
+  @@index([websiteId, createdAt])
+  @@index([createdAt])
 }
 
 model Heartbeat {

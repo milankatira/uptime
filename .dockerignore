@@ -1,0 +1,9 @@
+**/node_modules
+**/.next
+**/.turbo
+**/.env
+**/.env.*
+**/firebase/*.json
+.git
+.vscode
+apps/frontend

@@ -45,6 +45,10 @@
             "import": "./src/resend/*.ts",
             "require": "./src/resend/*.ts"
         },
+        "./send-email": {
+            "import": "./src/send-email.ts",
+            "require": "./src/send-email.ts"
+        },
         "./send-via-nodemailer": {
             "import": "./src/send-via-nodemailer.ts",
             "require": "./src/send-via-nodemailer.ts"
