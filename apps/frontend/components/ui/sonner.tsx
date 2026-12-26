@@ -1,24 +1,20 @@
+"use client";
+import { useTheme } from "next-themes";
 import { Toaster as Sonner } from "sonner";
 
-type ToasterProps = React.ComponentProps<typeof Sonner>;
+const colors = {
+    "--normal-bg": "var(--popover)",
+    "--normal-text": "var(--popover-foreground)",
+    "--normal-border": "var(--border)",
+} as React.CSSProperties;
 
-const Toaster = ({ ...props }: ToasterProps) => {
+export function Toaster() {
+    const { resolvedTheme } = useTheme();
     return (
         <Sonner
-            className="toaster group"
-            toastOptions={{
-                classNames: {
-                    toast: "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
-                    description: "group-[.toast]:text-muted-foreground",
-                    actionButton:
-                        "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
-                    cancelButton:
-                        "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
-                },
-            }}
-            {...props}
+            theme={resolvedTheme === "dark" ? "dark" : "light"}
+            position="bottom-right"
+            style={colors}
         />
     );
-};
-
-export { Toaster };
+}

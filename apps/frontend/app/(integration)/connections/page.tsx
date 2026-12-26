@@ -1,125 +1,86 @@
 "use client";
-
+import { Button } from "@/components/ui/button";
+import { useApi } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
+import { useAuth } from "@clerk/nextjs";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { toast } from "sonner";
-import { useApi } from "@/lib/api";
 
-type Props = {
-    searchParams: Promise<{ [key: string]: string | undefined }>;
-};
-
-const Page = (props: Props) => {
-    const router = useRouter();
-    const [isLoading, setIsLoading] = useState(true);
+/** Slack and Discord send people here with the details of the new connection. */
+export default function ConnectPage({
+    searchParams,
+}: {
+    searchParams: Promise<Record<string, string | undefined>>;
+}) {
+    const params = use(searchParams);
+    const { isLoaded } = useAuth();
     const api = useApi();
-
-    const {
-        app_id = "",
-        authed_user_id = "",
-        authed_user_token = "",
-        slack_access_token = "",
-        bot_user_id = "",
-        team_id = "",
-        team_name = "",
-        channel_id = "",
-        webhook_id = "",
-        webhook_name = "",
-        webhook_url = "",
-        guild_name = "",
-        guild_id,
-    } = use(props.searchParams);
+    const router = useRouter();
+    const [error, setError] = useState("");
 
     useEffect(() => {
-        const connectAccounts = async () => {
-            try {
-                if (
-                    app_id ||
-                    authed_user_id ||
-                    authed_user_token ||
-                    slack_access_token ||
-                    bot_user_id ||
-                    team_id ||
-                    team_name
-                ) {
-                    await api.post("/connections/slack", {
-                        appId: app_id,
-                        authedUserId: authed_user_id,
-                        authedUserToken: authed_user_token,
-                        slackAccessToken: slack_access_token,
-                        botUserId: bot_user_id,
-                        teamId: team_id,
-                        teamName: team_name,
-                    });
-                }
-
-                if (
-                    channel_id ||
-                    webhook_id ||
-                    webhook_name ||
-                    webhook_url ||
-                    guild_name ||
-                    guild_id
-                ) {
-                    await api.post("/connections/discord", {
-                        channelId: channel_id,
-                        webhookId: webhook_id,
-                        webhookName: webhook_name,
-                        webhookUrl: webhook_url,
-                        guildName: guild_name,
-                        guildId: guild_id,
-                    });
-                }
-
-                toast("Your accounts have been successfully connected!");
-
-                router.push("/integrations-api");
-            } catch (error) {
-                toast(
-                    "There was an error connecting your accounts. Please try again.",
-                );
-
-                console.error("Failed to connect accounts:", error);
-            } finally {
-                setIsLoading(false);
+        if (!isLoaded) return;
+        async function connect() {
+            if (params.slack_access_token) {
+                await api.post("/connections/slack", {
+                    appId: params.app_id,
+                    authedUserId: params.authed_user_id,
+                    authedUserToken: params.authed_user_token,
+                    slackAccessToken: params.slack_access_token,
+                    botUserId: params.bot_user_id,
+                    teamId: params.team_id,
+                    teamName: params.team_name,
+                });
+                return "Slack connected";
             }
-        };
-
-        connectAccounts();
+            if (params.webhook_id) {
+                await api.post("/connections/discord", {
+                    channelId: params.channel_id,
+                    webhookId: params.webhook_id,
+                    webhookName: params.webhook_name,
+                    webhookUrl: params.webhook_url,
+                    guildName: params.guild_name,
+                    guildId: params.guild_id,
+                });
+                return "Discord connected";
+            }
+            throw new Error("The connection was cancelled or incomplete.");
+        }
+        connect().then(
+            (message) => {
+                toast.success(message);
+                // Replace, so the tokens in this address leave the history.
+                router.replace("/integrations-api");
+            },
+            (error) => setError(errorMessage(error)),
+        );
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
-        app_id,
-        authed_user_id,
-        authed_user_token,
-        slack_access_token,
-        bot_user_id,
-        team_id,
-        team_name,
-        channel_id,
-        webhook_id,
-        webhook_name,
-        webhook_url,
-        guild_name,
-        guild_id,
-        router,
-    ]);
+    }, [isLoaded]);
 
-    if (isLoading) {
-        return (
-            <div className="flex w-full flex-1 items-center justify-center h-screen px-4">
-                <div className="relative z-10 flex -translate-y-1/2 flex-col items-center gap-6 text-center">
-                    <LoadingSpinner size="md" />
-                    <h1>Connecting your accounts...</h1>
-                    <p className="text-base/7 text-gray-600 max-w-prose">
-                        Please wait while we connect your accounts.
+    return (
+        <main className="flex min-h-dvh flex-col items-center justify-center px-4 text-center">
+            {error ? (
+                <div role="alert">
+                    <h1 className="text-3xl font-medium">
+                        That didn&apos;t connect
+                    </h1>
+                    <p className="text-muted-foreground mt-2 mb-6">{error}</p>
+                    <Button asChild>
+                        <Link href="/integrations-api">
+                            Back to integrations
+                        </Link>
+                    </Button>
+                </div>
+            ) : (
+                <div role="status">
+                    <h1 className="text-3xl font-medium">Connecting…</h1>
+                    <p className="text-muted-foreground mt-2">
+                        This takes a few seconds.
                     </p>
                 </div>
-            </div>
-        );
-    }
-
-    return null;
-};
-
-export default Page;
+            )}
+        </main>
+    );
+}

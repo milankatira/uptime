@@ -1,373 +1,185 @@
 "use client";
+import { LoadError, LoadingRows, Page, Panel, Section } from "@/components/page";
+import { HistoryBars } from "@/components/status";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
 import { API_BACKEND_URL } from "@/config";
+import { useLoad } from "@/hooks/useLoad";
 import { useApi } from "@/lib/api";
-import { ArrowLeftCircle, Copy, Send } from "lucide-react";
-import Link from "next/link";
+import { errorMessage } from "@/lib/errors";
+import {
+    formatDateTime,
+    formatEvery,
+    formatSeconds,
+    timeAgo,
+} from "@/lib/format";
+import { Check, Copy } from "lucide-react";
 import { useParams } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
+import { HeartbeatStatus, type HeartbeatState } from "../heartbeat-status";
 
-interface HeartbeatRecord {
-    id: string;
-    heartbeatId: string;
-    status: "UP" | "DOWN";
-    timestamp: string;
-    metadata: Record<string, unknown> | null;
-}
-
-interface HeartbeatDetails {
+interface Heartbeat {
     name: string;
-    status: string;
     interval: number;
-    HeartbeatRecord: HeartbeatRecord[];
+    gracePeriod: number;
+    status: HeartbeatState;
+    /** Newest first. */
+    HeartbeatRecord: { id: string; status: HeartbeatState; timestamp: string }[];
 }
 
-const HeartbeatDetailPage = () => {
-    const params = useParams();
-    const id = params?.id as string;
+const SHOWN_REPORTS = 40;
+
+export default function HeartbeatPage() {
+    const id = String(useParams().id);
     const api = useApi();
-    const [dateRange, setDateRange] = useState<{ from: string; to: string }>({
-        from: "2025-05-10",
-        to: "2025-05-13",
-    });
-    const [heartbeatDetails, setHeartbeatDetails] = useState<HeartbeatDetails>({
-        name: "",
-        status: "",
-        interval: 0,
-        HeartbeatRecord: [],
-    });
-    const [loading, setLoading] = useState(true);
+    const { data, error, reload } = useLoad(
+        (api) => api.get<Heartbeat>(`/heartbeat-details/${id}`),
+        { key: id, refreshMs: 60_000 },
+    );
+    const [sending, setSending] = useState(false);
 
-    const heartbeatDownUrl = `${API_BACKEND_URL}/api/v1/heartbeat/down/${id}`;
-    const heartbeatUpUrl = `${API_BACKEND_URL}/api/v1/heartbeat/up/${id}`;
-
-    const calculateAvailability = (heartbeats: HeartbeatRecord[]) => {
-        const total = heartbeats.length;
-        const up = heartbeats.filter((h) => h.status === "UP").length;
-        const availability = total
-            ? ((up / total) * 100).toFixed(2) + "%"
-            : "N/A";
-        const downtime = total - up;
-        return {
-            availability,
-            downtime: downtime ? `${downtime} minutes` : "none",
-            incidents: downtime,
-        };
-    };
-
-    const availabilityData = [
-        {
-            period: "Today",
-            ...calculateAvailability(
-                heartbeatDetails.HeartbeatRecord.filter(
-                    (h) =>
-                        new Date(h.timestamp) >
-                        new Date(Date.now() - 24 * 60 * 60 * 1000),
-                ),
-            ),
-        },
-    ];
-
-    const handleSendTestAlert = async () => {
+    async function sendTest() {
+        setSending(true);
         try {
             await api.post(`/test-incident/${id}`);
-            toast.info("Test alert sent", {
-                description:
-                    "A test alert has been sent to your configured channels",
+            toast.success("Test alert sent", {
+                description: "It also appears in Incidents.",
             });
         } catch (error) {
-            toast.error("Failed to send test alert", {
-                description:
-                    error instanceof Error ? error.message : "Unknown error",
-            });
+            toast.error(errorMessage(error));
         }
-    };
+        setSending(false);
+    }
 
-    const handleCalculate = () => {
-        toast.info("Calculating availability", {
-            description: `Calculating availability between ${dateRange.from} and ${dateRange.to}`,
-        });
-    };
-
-    useEffect(() => {
-        const fetchHeartbeatDetails = async () => {
-            try {
-                const response = await api.get(`/heartbeat-details/${id}`);
-                if (!response)
-                    throw new Error("Failed to fetch heartbeat details");
-                setHeartbeatDetails(response);
-            } catch (error) {
-                toast.error("Failed to fetch heartbeat details", {
-                    description:
-                        error instanceof Error
-                            ? error.message
-                            : "An unknown error occurred",
-                });
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchHeartbeatDetails();
-    }, [id, api]);
-
-    if (loading) {
+    const back = { href: "/heartbeats", label: "Heartbeats" };
+    if (!data) {
         return (
-            <div className="min-h-screen w-full bg-white dark:bg-gray-900">
-                <div className="max-w-full p-6 md:p-8">
-                    {/* Shimmer for breadcrumb */}
-                    <div className="mb-10 h-6 w-1/3 animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-
-                    {/* Shimmer for header */}
-                    <div className="mb-8 flex items-center">
-                        <div className="mr-4 h-12 w-12 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"></div>
-                        <div className="flex-1">
-                            <div className="mb-2 h-8 w-1/2 animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-                            <div className="h-4 w-3/4 animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-                        </div>
-                    </div>
-
-                    {/* Shimmer for action buttons */}
-                    <div className="mb-8 flex gap-3">
-                        {[1, 2, 3, 4].map((i) => (
-                            <div
-                                key={i}
-                                className="h-10 w-24 animate-pulse rounded bg-gray-700"
-                            ></div>
-                        ))}
-                    </div>
-
-                    {/* Shimmer for URL section */}
-                    <div className="bg-dark-lighter border-dark-border mb-8 rounded-lg border p-6">
-                        <div className="mb-5 h-6 w-1/2 animate-pulse rounded bg-gray-700"></div>
-                        <div className="mb-4 h-16 animate-pulse rounded bg-gray-700"></div>
-                        <div className="mb-6 h-16 animate-pulse rounded bg-gray-700"></div>
-                        <div className="h-4 w-3/4 animate-pulse rounded bg-gray-700"></div>
-                    </div>
-
-                    {/* Shimmer for stats grid */}
-                    <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-                        {[1, 2, 3].map((i) => (
-                            <div
-                                key={i}
-                                className="h-32 animate-pulse rounded-lg bg-gray-700"
-                            ></div>
-                        ))}
-                    </div>
-
-                    {/* Shimmer for availability table */}
-                    <div className="bg-dark-lighter border-dark-border mb-8 overflow-x-auto rounded-lg border">
-                        <div className="h-12 animate-pulse rounded-t-lg bg-gray-700"></div>
-                        <div className="p-4">
-                            {[1, 2, 3, 4, 5].map((i) => (
-                                <div
-                                    key={i}
-                                    className="mb-2 h-12 animate-pulse rounded bg-gray-700"
-                                ></div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Shimmer for date range selector */}
-                    <div className="bg-dark-lighter border-dark-border mb-8 rounded-lg border p-6">
-                        <div className="flex gap-4">
-                            <div className="flex-1">
-                                <div className="mb-2 h-6 w-16 animate-pulse rounded bg-gray-700"></div>
-                                <div className="h-10 animate-pulse rounded bg-gray-700"></div>
-                            </div>
-                            <div className="flex-1">
-                                <div className="mb-2 h-6 w-16 animate-pulse rounded bg-gray-700"></div>
-                                <div className="h-10 animate-pulse rounded bg-gray-700"></div>
-                            </div>
-                            <div className="h-10 w-24 animate-pulse rounded bg-gray-700"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <Page title="Heartbeat" back={back}>
+                {error ? (
+                    <LoadError message={error} onRetry={reload} />
+                ) : (
+                    <LoadingRows />
+                )}
+            </Page>
         );
     }
 
+    const reports = data.HeartbeatRecord;
+    const link = (status: string) =>
+        `${API_BACKEND_URL}/api/v1/heartbeat/${status}/${id}`;
+    const example = `if ./backup.sh; then
+  curl "${link("up")}"
+else
+  curl "${link("down")}"
+fi`;
     return (
-        <div className="min-h-screen w-full bg-white dark:bg-gray-900 p-6">
-            <div className="mb-6 flex items-center text-sm">
-                <Link
-                    href="/heartbeats"
-                    className="flex items-center text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
-                >
-                    <ArrowLeftCircle className="mr-2 h-4 w-4" />
-                    Heartbeats
-                </Link>
-                <span className="mx-2 text-gray-400">/</span>
-                <span className="text-gray-900 dark:text-gray-200">
-                    {heartbeatDetails.name}
-                </span>
-            </div>
-
-            <div className="mb-8">
-                <h1 className="text-2xl font-bold mb-1">
-                    {heartbeatDetails.name}
-                </h1>
-                <p className="text-sm text-gray-500">
-                    Expected every {heartbeatDetails.interval} seconds
-                </p>
-            </div>
-
-            <div className="mb-6 flex flex-wrap gap-3">
-                <Button variant="outline" onClick={handleSendTestAlert}>
-                    <Send className="mr-2 h-4 w-4" />
-                    Send Test Alert
+        <Page
+            back={back}
+            title={data.name}
+            description={
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                    <HeartbeatStatus status={data.status} />
+                    <span>Runs {formatEvery(data.interval)}</span>
+                    <span>
+                        Allowed delay {formatSeconds(data.gracePeriod)}
+                    </span>
+                </div>
+            }
+            actions={
+                <Button variant="outline" onClick={sendTest} disabled={sending}>
+                    Send test alert
                 </Button>
+            }
+        >
+            <Section
+                title="Links"
+                description="Call these from your job. They need no sign-in, so keep them private."
+            >
+                <Panel className="divide-y">
+                    <LinkRow label="When it works" url={link("up")} />
+                    <LinkRow label="When it fails" url={link("down")} />
+                </Panel>
+                <pre
+                    tabIndex={0}
+                    className="bg-muted text-muted-foreground mt-3 overflow-x-auto rounded-lg p-4 text-xs"
+                >
+                    {example}
+                </pre>
+            </Section>
+
+            <Section title="Reports">
+                {reports.length ? (
+                    <>
+                        <Panel className="mb-3 p-5">
+                            <HistoryBars
+                                length={SHOWN_REPORTS}
+                                bars={reports
+                                    .slice(0, SHOWN_REPORTS)
+                                    .reverse()
+                                    .map((report) => ({
+                                        good: report.status !== "DOWN",
+                                        title: `${report.status === "DOWN" ? "Down" : "Up"}, ${formatDateTime(report.timestamp)}`,
+                                    }))}
+                            />
+                        </Panel>
+                        <Panel as="ul">
+                            {reports.slice(0, 10).map((report) => (
+                                <li
+                                    key={report.id}
+                                    className="flex items-center justify-between gap-4 px-5 py-3 text-sm"
+                                >
+                                    <HeartbeatStatus status={report.status} />
+                                    <span
+                                        className="text-muted-foreground"
+                                        title={formatDateTime(report.timestamp)}
+                                    >
+                                        {timeAgo(report.timestamp)}
+                                    </span>
+                                </li>
+                            ))}
+                        </Panel>
+                    </>
+                ) : (
+                    <Panel className="text-muted-foreground px-5 py-4 text-sm">
+                        Nothing yet. Reports show up here once your job calls a
+                        link.
+                    </Panel>
+                )}
+            </Section>
+        </Page>
+    );
+}
+
+function LinkRow({ label, url }: { label: string; url: string }) {
+    const [copied, setCopied] = useState(false);
+
+    async function copy() {
+        try {
+            await navigator.clipboard.writeText(url);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            toast.error("Couldn't copy. Select the link instead.");
+        }
+    }
+
+    return (
+        <div className="flex items-center gap-4 px-5 py-4">
+            <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium">{label}</p>
+                <code className="text-muted-foreground mt-1 block text-xs break-all">
+                    {url}
+                </code>
             </div>
-
-            {/* URL instruction section */}
-            <div className="bg-dark-lighter border-dark-border mb-8 rounded-lg border p-6">
-                <div className="mb-5 flex items-center justify-between">
-                    <p>
-                        Make a HEAD, GET, or a POST request to the following
-                        URLs
-                    </p>
-                </div>
-
-                {/* Down URL */}
-                <div className="bg-dark border-dark-border mb-4 rounded border p-4">
-                    <div className="flex items-center justify-between">
-                        <code className="break-all text-red-500">
-                            {heartbeatDownUrl}
-                        </code>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            className=""
-                            onClick={() =>
-                                navigator.clipboard.writeText(heartbeatDownUrl)
-                            }
-                        >
-                            <Copy className="mr-2 h-4 w-4" />
-                            Copy
-                        </Button>
-                    </div>
-                    <p className="mt-2 text-sm text-gray-500">
-                        Use this URL to report a failure (500 status)
-                    </p>
-                </div>
-
-                {/* Up URL */}
-                <div className="bg-dark border-dark-border mb-6 rounded border p-4">
-                    <div className="flex items-center justify-between">
-                        <code className="break-all text-green-500">
-                            {heartbeatUpUrl}
-                        </code>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() =>
-                                navigator.clipboard.writeText(heartbeatUpUrl)
-                            }
-                        >
-                            <Copy className="mr-2 h-4 w-4" />
-                            Copy
-                        </Button>
-                    </div>
-                    <p className="mt-2 text-sm text-gray-500">
-                        Use this URL to report a successful heartbeat
-                    </p>
-                </div>
-
-                <p className="text-sm text-gray-500">
-                    You can also append{" "}
-                    <code className="text-gray-400">/fail</code> or{" "}
-                    <code className="text-gray-400">/&lt;exit-code&gt;</code> to
-                    the URL. Read our{" "}
-                    <a href="#" className="text-blue-400 hover:underline">
-                        documentation
-                    </a>{" "}
-                    for more details.
-                </p>
-            </div>
-
-            <div className="mb-6">
-                <h2 className="text-lg font-semibold mb-2">
-                    Availability (Past 24h)
-                </h2>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Period</TableHead>
-                            <TableHead>Availability</TableHead>
-                            <TableHead>Downtime</TableHead>
-                            <TableHead>Incidents</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {availabilityData.map((item, idx) => (
-                            <TableRow key={idx}>
-                                <TableCell>{item.period}</TableCell>
-                                <TableCell>{item.availability}</TableCell>
-                                <TableCell>{item.downtime}</TableCell>
-                                <TableCell>{item.incidents}</TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </div>
-
-            <div className="mb-6">
-                <h2 className="text-lg font-semibold mb-2">Date Range</h2>
-                <div className="flex gap-4 mb-4">
-                    <Input
-                        type="date"
-                        value={dateRange.from}
-                        onChange={(e) =>
-                            setDateRange({ ...dateRange, from: e.target.value })
-                        }
-                    />
-                    <Input
-                        type="date"
-                        value={dateRange.to}
-                        onChange={(e) =>
-                            setDateRange({ ...dateRange, to: e.target.value })
-                        }
-                    />
-                    <Button onClick={handleCalculate}>Calculate</Button>
-                </div>
-            </div>
-
-            <div>
-                <h2 className="text-lg font-semibold mb-2">
-                    Recent Heartbeats
-                </h2>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Timestamp</TableHead>
-                            <TableHead>Status</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {heartbeatDetails.HeartbeatRecord.map((record) => (
-                            <TableRow key={record.id}>
-                                <TableCell>
-                                    {new Date(
-                                        record.timestamp,
-                                    ).toLocaleString()}
-                                </TableCell>
-                                <TableCell>{record.status}</TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </div>
+            <Button
+                variant="outline"
+                size="sm"
+                onClick={copy}
+                aria-label={`Copy the link for ${label.toLowerCase()}`}
+            >
+                {copied ? <Check /> : <Copy />}
+                {copied ? "Copied" : "Copy"}
+            </Button>
         </div>
     );
-};
-
-export default HeartbeatDetailPage;
+}
