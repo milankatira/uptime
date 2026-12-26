@@ -6,6 +6,7 @@ interface Website {
     interval: number;
     id: string;
     url: string;
+    uptimePercentage: number;
     ticks: {
         id: string;
         createdAt: string;

@@ -2,6 +2,24 @@ import type { Request, Response } from "express";
 import { websiteService } from "../services/websiteService";
 import redis from "../lib/redis";
 import { CACHE_TTL } from "../constant";
+import { monitoredUrlError } from "../lib/publicAddress";
+
+const DEFAULT_INTERVAL = 60;
+const MIN_INTERVAL = 30;
+const MAX_INTERVAL = 86_400;
+
+/** Returns a problem with a website's settings, or null if they are fine. */
+function websiteInputError(url: unknown, interval: unknown) {
+    const seconds = Number(interval);
+    if (
+        !Number.isInteger(seconds) ||
+        seconds < MIN_INTERVAL ||
+        seconds > MAX_INTERVAL
+    ) {
+        return `Interval must be ${MIN_INTERVAL} to ${MAX_INTERVAL} seconds`;
+    }
+    return monitoredUrlError(url);
+}
 
 /**
  * Creates a new website for the authenticated user.
@@ -14,14 +32,21 @@ import { CACHE_TTL } from "../constant";
 export async function createWebsite(req: Request, res: Response) {
     try {
         const userId = req.userId!;
-        const { url } = req.body;
+        const { url, interval = DEFAULT_INTERVAL } = req.body;
         const orgId = req.headers["orgid"] as string | undefined;
 
         if (!url) {
             return res.status(400).json({ error: "URL is required" });
         }
+        const inputError = websiteInputError(url, interval);
+        if (inputError) return res.status(400).json({ error: inputError });
 
-        const result = await websiteService.createWebsite(userId, url, orgId);
+        const result = await websiteService.createWebsite(
+            userId,
+            url,
+            Number(interval),
+            orgId,
+        );
         await redis.del(`websites:${userId}:${orgId ?? "all"}`);
         return res.json(result);
     } catch (error) {
@@ -170,12 +195,14 @@ export async function updateWebsite(req: Request, res: Response) {
                 .status(400)
                 .json({ error: "URL and Interval are required" });
         }
+        const inputError = websiteInputError(url, interval);
+        if (inputError) return res.status(400).json({ error: inputError });
 
         const result = await websiteService.updateWebsite(
             userId,
             websiteId,
             url,
-            interval,
+            Number(interval),
         );
         await redis.del(`websites:${userId}:${orgId ?? "all"}`);
         return res.json(result);

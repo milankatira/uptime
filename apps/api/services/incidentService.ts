@@ -2,7 +2,7 @@ import { prismaClient } from "@repo/db/client";
 import { IncidentStatus } from "../types/index";
 import { listBotChannels, postMessageToSlack } from "../lib/slack";
 import { postMessageToDiscord } from "../lib/discord";
-import { sendEmail } from "@repo/email/send-via-nodemailer";
+import { sendEmail } from "@repo/email/send-email";
 import { IncidentNotification } from "@repo/email/emails/IncidentNotification";
 
 export class IncidentService {

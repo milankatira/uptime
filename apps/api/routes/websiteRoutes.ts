@@ -14,6 +14,7 @@ import {
     updateWebsite, // Import the new controller function
 } from "../controllers/websiteController";
 import { authMiddleware } from "../middleware";
+import { requireOwner } from "../ownership";
 
 const router = Router();
 
@@ -30,6 +31,7 @@ router.get(
     "/website/error-graph",
     // @ts-expect-error - TODO: fix this type error
     authMiddleware,
+    requireOwner("website", (req) => req.query.websiteId),
     getErrorGraphData,
 );
 
@@ -73,6 +75,7 @@ router.get(
     "/heartbeat-details/:heartbeatId",
     // @ts-expect-error - TODO: fix this type error
     authMiddleware,
+    requireOwner("heartbeat", (req) => req.params.heartbeatId),
     getHeartbeatDetails,
 );
 

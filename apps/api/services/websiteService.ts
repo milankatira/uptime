@@ -1,17 +1,24 @@
 import { IncidentNotification } from "@repo/email/emails/IncidentNotification";
 
-import { sendEmail } from "@repo/email/send-via-nodemailer";
 import { prismaClient } from "@repo/db/client";
+import { alertUser, incidentEmailProps } from "./alertService";
 import {
     addOrUpdateWebsiteJob,
     deleteWebsiteJob,
 } from "../queues/websiteCheckQueue";
 
+const RECENT_TICKS = 60;
+
 export class WebsiteService {
     /**
      * Create a new website
      */
-    async createWebsite(userId: string, url: string, orgId?: string) {
+    async createWebsite(
+        userId: string,
+        url: string,
+        interval: number,
+        orgId?: string,
+    ) {
         const user = await prismaClient.user.findUnique({
             where: { externalId: userId },
         });
@@ -34,6 +41,7 @@ export class WebsiteService {
             data: {
                 userId: user.id,
                 url,
+                interval,
                 orgId,
             },
         });
@@ -170,12 +178,37 @@ export class WebsiteService {
             whereClause.orgId = "";
         }
 
-        const websites = await prismaClient.website.findMany({
+        const sites = await prismaClient.website.findMany({
             where: whereClause,
-            include: {
-                ticks: true,
-            },
         });
+
+        const counts = await prismaClient.websiteTick.groupBy({
+            by: ["websiteId", "status"],
+            where: { websiteId: { in: sites.map((site) => site.id) } },
+            _count: true,
+        });
+
+        const websites = await Promise.all(
+            sites.map(async (site) => {
+                const siteCounts = counts.filter(
+                    (count) => count.websiteId === site.id,
+                );
+                const total = siteCounts.reduce((sum, c) => sum + c._count, 0);
+                const good =
+                    siteCounts.find((c) => c.status === "Good")?._count ?? 0;
+
+                return {
+                    ...site,
+                    uptimePercentage: total ? (good / total) * 100 : 0,
+                    // The dashboard only charts the last 30 minutes.
+                    ticks: await prismaClient.websiteTick.findMany({
+                        where: { websiteId: site.id },
+                        orderBy: { createdAt: "desc" },
+                        take: RECENT_TICKS,
+                    }),
+                };
+            }),
+        );
 
         return { websites };
     }
@@ -399,37 +432,6 @@ export class WebsiteService {
             include: { user: true },
         });
 
-        // Send email notification if status is DOWN and user has notifications enabled
-        if (
-            status.toUpperCase() === "DOWN" &&
-            updatedHeartbeat?.user &&
-            updatedHeartbeat?.user?.email
-        ) {
-            try {
-                const incidentProps = {
-                    userName: updatedHeartbeat.user.email,
-                    heartbeatName: updatedHeartbeat.name,
-                    incidentCause: `Heartbeat "${updatedHeartbeat.name}" reported as DOWN.`,
-                    startedAt: new Date().toLocaleString(),
-                };
-
-                await sendEmail(
-                    "milankatira07@gmail.com",
-                    `🔴 Incident Alert: ${updatedHeartbeat.name} is DOWN`,
-                    IncidentNotification,
-                    incidentProps,
-                );
-                console.log(
-                    `Incident notification email sent to ${updatedHeartbeat.user.email}`,
-                );
-            } catch (emailError) {
-                console.error(
-                    `Failed to send incident notification email:`,
-                    emailError,
-                );
-            }
-        }
-
         await prismaClient.heartbeatRecord.create({
             data: {
                 heartbeatId: heartbeatId,
@@ -439,8 +441,7 @@ export class WebsiteService {
         });
 
         if (status.toUpperCase() === "DOWN") {
-            // Ensure incident is created after status update and email attempt
-            await prismaClient.incident.create({
+            const incident = await prismaClient.incident.create({
                 data: {
                     status: "Ongoing",
                     orgId: currentHeartbeat.orgId,
@@ -458,30 +459,33 @@ export class WebsiteService {
                     },
                 },
             });
-        } else if (status.toUpperCase() === "UP") {
-            // Optionally, find and resolve open incidents for this heartbeat
-            const openIncident = await prismaClient.incident.findFirst({
-                where: {
-                    status: "Ongoing", // Or other active statuses
-                },
-                orderBy: {
-                    date: "desc",
+
+            const cause = `Heartbeat "${updatedHeartbeat.name}" reported as DOWN.`;
+            await alertUser(updatedHeartbeat.userId, {
+                text: `🔴 ${cause}`,
+                subject: `🔴 Incident Alert: ${updatedHeartbeat.name} is DOWN`,
+                template: IncidentNotification,
+                props: {
+                    ...incidentEmailProps(incident.id),
+                    heartbeatName: updatedHeartbeat.name,
+                    incidentCause: cause,
+                    startedAt: incident.date.toUTCString(),
                 },
             });
-            if (openIncident) {
-                const duration = Math.round(
-                    (new Date().getTime() -
-                        new Date(openIncident.date).getTime()) /
-                        1000,
-                ); // Duration in seconds
+        } else if (status.toUpperCase() === "UP") {
+            const openIncidents = await prismaClient.incident.findMany({
+                where: { heartbeatId, status: { not: "Resolved" } },
+            });
+            for (const incident of openIncidents) {
                 await prismaClient.incident.update({
-                    where: { id: openIncident.id },
+                    where: { id: incident.id },
                     data: {
                         status: "Resolved",
-                        duration: duration,
+                        duration: Math.round(
+                            (Date.now() - incident.date.getTime()) / 1000,
+                        ),
                     },
                 });
-                // Optionally send a "Resolved" notification email here
             }
         }
 

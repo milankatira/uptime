@@ -19,7 +19,7 @@ const websiteSchema = z.object({
     url: z.string().url({
         message: "Please enter a valid URL including http:// or https://",
     }),
-    interval: z.number().min(10).max(1440),
+    interval: z.number().min(1).max(60),
 });
 
 /**
@@ -47,9 +47,11 @@ export function CreateWebsiteModal({
         formState: { errors, isValid },
         reset,
         setValue,
+        watch,
     } = useForm<z.infer<typeof websiteSchema>>({
         resolver: zodResolver(websiteSchema),
         mode: "onChange",
+        defaultValues: { url: "", interval: 1 },
     });
 
     if (!isOpen) return null;
@@ -100,22 +102,22 @@ export function CreateWebsiteModal({
 
                     <div>
                         <Label htmlFor="check-interval">
-                            Check Interval (minutes)
+                            Check every {watch("interval")} min
                         </Label>
                         <div className="mt-3 space-y-2">
                             <Slider
-                                defaultValue={[60]}
-                                min={10}
-                                max={1440}
-                                step={10}
+                                value={[watch("interval")]}
+                                min={1}
+                                max={60}
+                                step={1}
                                 className="w-full"
                                 onValueChange={(value) =>
                                     setValue("interval", value[0])
                                 }
                             />
                             <div className="text-muted-foreground flex justify-between text-xs">
-                                <span>10 min</span>
-                                <span>1440 min (24h)</span>
+                                <span>1 min</span>
+                                <span>60 min</span>
                             </div>
                         </div>
                     </div>
