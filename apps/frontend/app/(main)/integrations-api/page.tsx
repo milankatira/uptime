@@ -193,7 +193,14 @@ export default function IntegrationsPage() {
                                 Add
                             </Button>
                         </form>
-                        {emails.length > 0 && (
+                        {emails.length === 0 ? (
+                            <Panel className="flex items-center justify-between gap-4 py-3 pr-3 pl-5 text-sm">
+                                Your account&apos;s address
+                                {testButton("your account's address", [
+                                    undefined,
+                                ])}
+                            </Panel>
+                        ) : (
                             <Panel as="ul">
                                 {emails.map(({ id, email }) => (
                                     <li
@@ -203,21 +210,27 @@ export default function IntegrationsPage() {
                                         <span className="truncate">
                                             {email}
                                         </span>
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            disabled={busy}
-                                            aria-label={`Remove ${email}`}
-                                            onClick={() =>
-                                                run(() =>
-                                                    api.delete("/connections", {
-                                                        id,
-                                                    }),
-                                                )
-                                            }
-                                        >
-                                            <X />
-                                        </Button>
+                                        <div className="flex shrink-0 items-center gap-1">
+                                            {testButton(email ?? "email", [id])}
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                disabled={busy}
+                                                aria-label={`Remove ${email}`}
+                                                onClick={() =>
+                                                    run(() =>
+                                                        api.delete(
+                                                            "/connections",
+                                                            {
+                                                                id,
+                                                            },
+                                                        ),
+                                                    )
+                                                }
+                                            >
+                                                <X />
+                                            </Button>
+                                        </div>
                                     </li>
                                 ))}
                             </Panel>
