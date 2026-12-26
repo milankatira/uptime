@@ -1,284 +1,106 @@
 "use client";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { useApi } from "@/lib/api";
-import { BellOff, Maximize, Minimize } from "lucide-react";
+import { Logo } from "@/components/logo";
+import { LoadError, LoadingRows, Panel } from "@/components/page";
+import { HistoryBars, Status } from "@/components/status";
+import { useLoad } from "@/hooks/useLoad";
+import { formatDateTime, formatPercent, shortUrl } from "@/lib/format";
 import { useParams } from "next/navigation";
-import React, { useEffect, useRef, useState } from "react";
-type AveragedTick = {
-    windowStart: string;
-    avgLatency: number;
-    status: "Good" | "Bad";
-};
 
-interface WebsiteDetails {
-    id: string;
+interface WebsiteStatus {
     url: string;
-    interval: number;
-    disabled: boolean;
-    totalTicks: number;
-    averagedTicks: AveragedTick[];
     uptimePercentage: number;
+    /** Newest first, one for every 3 minutes. */
+    averagedTicks: { windowStart: string; status: "Good" | "Bad" }[];
 }
 
-/**
- * Displays a real-time status monitoring page for a website, including uptime, latency, and operational status.
- *
- * Fetches and displays the current status of a monitored website, updating automatically at regular intervals.
- * Provides visual indicators for system health, uptime percentage, and latency, with support for fullscreen mode.
- */
-function StatusPage() {
-    const params = useParams();
-    const id = params?.id as string;
-    const api = useApi();
-    const [currentTime, setCurrentTime] = useState(new Date());
-    const [countdown, setCountdown] = useState(50);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
-    const [website, setWebsite] = useState<WebsiteDetails | null>(null);
-    const [isFullscreen, setIsFullscreen] = useState(false);
-    const containerRef = useRef<HTMLDivElement>(null);
+const BARS = 10;
 
-    const toggleFullscreen = () => {
-        if (!document.fullscreenElement) {
-            if (containerRef.current?.requestFullscreen) {
-                containerRef.current.requestFullscreen();
-                setIsFullscreen(true);
-            }
-        } else {
-            if (document.exitFullscreen) {
-                document.exitFullscreen();
-                setIsFullscreen(false);
-            }
-        }
-    };
-
-    // Listen for fullscreen change
-    useEffect(() => {
-        const handleFullscreenChange = () => {
-            setIsFullscreen(!!document.fullscreenElement);
-        };
-
-        document.addEventListener("fullscreenchange", handleFullscreenChange);
-        return () => {
-            document.removeEventListener(
-                "fullscreenchange",
-                handleFullscreenChange,
-            );
-        };
-    }, []);
-
-    useEffect(() => {
-        const fetchStatus = async () => {
-            setLoading(true);
-            setError("");
-            try {
-                const res = await api.get(
-                    `/website/status?websiteId=${id}&duration=30m`,
-                );
-                setWebsite(res);
-                setCountdown(res.interval);
-                // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            } catch (err) {
-                setError("Failed to fetch website status");
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchStatus();
-        const interval = setInterval(fetchStatus, 50000);
-        return () => clearInterval(interval);
-    }, [id, api]);
-
-    useEffect(() => {
-        const timer = setInterval(() => {
-            setCurrentTime(new Date());
-            setCountdown((prev) => (prev > 0 ? prev - 1 : 50));
-        }, 1000);
-        return () => clearInterval(timer);
-    }, []);
-
-    const formatTime = (date: Date) => {
-        return date.toTimeString().substring(0, 8);
-    };
-
-    // Compute status, uptime, and latency
-    let statusLabel = "Unknown";
-    let statusColor = "bg-gray-400";
-    let badgeColor = "bg-gray-400";
-    let displayStatus = "Unknown";
-    let latency = null;
-    let uptime = 0;
-
-    if (website) {
-        // Use the most recent averaged tick for status
-        if (website.averagedTicks.length > 0) {
-            const latestTick = website.averagedTicks[0];
-
-            if (latestTick.status === "Good") {
-                statusLabel = "Good";
-                statusColor = "bg-green-500";
-                badgeColor = "bg-green-500";
-                displayStatus = "Operational";
-            } else {
-                // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                statusLabel = "Down";
-                statusColor = "bg-red-500";
-                badgeColor = "bg-red-500";
-                displayStatus = "Outage";
-            }
-
-            latency = Math.round(latestTick.avgLatency);
-        }
-
-        uptime = website.uptimePercentage;
-    }
+export default function StatusPage() {
+    const websiteId = String(useParams().id);
+    const { data, error, reload } = useLoad(
+        `status ${websiteId}`,
+        async (api) => ({
+            ...(await api.get<WebsiteStatus>("/website/status", {
+                websiteId,
+                duration: "30m",
+            })),
+            loadedAt: new Date(),
+        }),
+        { refreshMs: 50_000 },
+    );
+    const latest = data?.averagedTicks.at(0);
 
     return (
-        <div ref={containerRef} className="min-h-screen w-full bg-gray-900">
-            <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-                {/* Header */}
-                <div className="mb-8 flex items-center justify-between">
-                    <h1 className="text-4xl font-bold text-white">
-                        Status page
-                    </h1>
-                    <div className="text-right">
-                        <h2 className="mb-1 text-2xl font-medium text-white">
-                            Service status
-                        </h2>
-                        <p className="text-sm text-gray-200">
-                            Last updated {formatTime(currentTime)} | Next update
-                            in {countdown} sec.
+        <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-4 py-12 sm:px-8 sm:py-20">
+            <main className="flex-1">
+                {data ? (
+                    <>
+                        <p className="text-muted-foreground text-sm break-words">
+                            {shortUrl(data.url)}
                         </p>
-                    </div>
-                </div>
-
-                {/* System Status Card */}
-                <Card className="mb-8 rounded-lg bg-white p-6 text-black shadow-lg">
-                    <div className="flex items-center gap-4">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full">
-                            <div
-                                className={`h-8 w-8 rounded-full ${statusColor}`}
-                            ></div>
-                        </div>
-                        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
-                            <span className="mr-2 text-2xl font-medium">
-                                All systems
-                            </span>
-                            <span
-                                className={`text-2xl font-medium ${badgeColor.replace("bg-", "text-")}`}
-                            >
-                                {displayStatus}
-                            </span>
-                            {latency !== null && (
-                                <span className="ml-2 text-sm text-gray-800">
-                                    Latency:{" "}
-                                    <span className="rounded bg-gray-700 px-2 py-0.5 font-semibold text-white">
-                                        {latency} ms
+                        <h1 className="mt-2 mb-8 text-4xl font-medium tracking-tight">
+                            {!latest
+                                ? "No recent checks"
+                                : latest.status === "Good"
+                                  ? "Everything is working"
+                                  : "Not responding"}
+                        </h1>
+                        <Panel className="p-6">
+                            <div className="mb-5 flex items-center justify-between text-sm">
+                                {!latest ? (
+                                    <Status tone="none">Unknown</Status>
+                                ) : latest.status === "Good" ? (
+                                    <Status tone="good">Up</Status>
+                                ) : (
+                                    <Status tone="bad">Down</Status>
+                                )}
+                                {latest && (
+                                    <span className="tabular-nums">
+                                        {formatPercent(data.uptimePercentage)}{" "}
+                                        uptime
                                     </span>
-                                </span>
-                            )}
-                        </div>
-                    </div>
-                </Card>
-
-                {/* Services Section */}
-                <h2 className="mb-4 text-2xl font-bold text-white">Services</h2>
-                <Card className="rounded-lg bg-white p-6 text-black shadow-lg">
-                    {loading ? (
-                        <div>Loading...</div>
-                    ) : error ? (
-                        <div className="text-red-500">{error}</div>
-                    ) : website ? (
-                        <div className="mb-4">
-                            <div className="mb-2 flex items-center justify-between">
-                                <div className="flex items-center">
-                                    <span className="mr-2 font-medium">
-                                        {website.url}
-                                    </span>
-                                    <span className="text-sm text-gray-800">
-                                        → {uptime.toFixed(1)}%
-                                    </span>
-                                </div>
-                                <Badge
-                                    className={`${badgeColor} border-0 text-white`}
-                                >
-                                    {displayStatus}
-                                </Badge>
+                                )}
                             </div>
-                            <div className="h-8">
-                                <Progress
-                                    value={uptime}
-                                    className="h-2"
-                                    style={{
-                                        background:
-                                            "repeating-linear-gradient(90deg, #70809050 0px, #70809050 10px, #6070809050 10px, #70809050 20px)",
-                                    }}
-                                />
-                                <div className="relative mt-1 h-1 w-full bg-transparent">
-                                    <div
-                                        className={`absolute top-0 right-0 h-2 ${badgeColor}`}
-                                        style={{ width: "1%" }}
-                                    ></div>
-                                </div>
+                            <HistoryBars
+                                className="h-10"
+                                length={BARS}
+                                bars={data.averagedTicks
+                                    .slice(0, BARS)
+                                    .reverse()
+                                    .map((tick) => ({
+                                        good: tick.status === "Good",
+                                        title: `${tick.status === "Good" ? "Up" : "Down"}, ${formatDateTime(tick.windowStart)}`,
+                                    }))}
+                            />
+                            <div className="text-muted-foreground mt-2 flex justify-between text-xs">
+                                <span>30 minutes ago</span>
+                                <span>Now</span>
                             </div>
-                            {latency !== null && (
-                                <div className="mt-2 text-sm text-gray-800">
-                                    Latest latency:{" "}
-                                    <span className="rounded bg-gray-700 px-2 py-0.5 font-semibold text-white">
-                                        {latency} ms
-                                    </span>
-                                </div>
-                            )}
-                        </div>
-                    ) : (
-                        <div>No website data found.</div>
-                    )}
-                </Card>
-
-                {/* Footer */}
-                <div className="mt-12 flex items-center justify-between text-sm text-gray-200">
-                    <div className="flex items-center gap-6">
-                        <button
-                            onClick={toggleFullscreen}
-                            className="flex items-center gap-2 transition-colors hover:text-white"
-                        >
-                            {isFullscreen ? (
-                                <>
-                                    <Minimize size={16} />
-                                    <span>Exit fullscreen</span>
-                                </>
-                            ) : (
-                                <>
-                                    <Maximize size={16} />
-                                    <span>Fullscreen mode</span>
-                                </>
-                            )}
-                        </button>
-                        <button className="flex items-center gap-2 hover:text-white">
-                            <BellOff size={18} />
-                            <span>Alert sound off</span>
-                        </button>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <a href="#" className="hover:text-white">
-                            Privacy policy
-                        </a>
-                        <span>|</span>
-                        <a href="#" className="hover:text-white">
-                            Terms of Service
-                        </a>
-                        <span className="ml-2">Status page by</span>
-                        <span className="font-medium text-white">
-                            UptimeRobot
-                        </span>
-                    </div>
-                </div>
-            </div>
+                        </Panel>
+                        <p className="text-muted-foreground mt-4 text-xs">
+                            {error
+                                ? "Couldn't refresh. Showing results from"
+                                : "Updated"}{" "}
+                            {formatDateTime(data.loadedAt)}. Refreshes on its
+                            own.
+                        </p>
+                    </>
+                ) : (
+                    <>
+                        <h1 className="mb-8 text-4xl font-medium tracking-tight">
+                            Status
+                        </h1>
+                        {error ? (
+                            <LoadError message={error} onRetry={reload} />
+                        ) : (
+                            <LoadingRows rows={2} />
+                        )}
+                    </>
+                )}
+            </main>
+            <footer className="text-muted-foreground mt-16 flex items-center gap-2 text-sm">
+                Monitored by <Logo href="/" />
+            </footer>
         </div>
     );
 }
-
-export default StatusPage;

@@ -1,421 +1,305 @@
 "use client";
-import { useWebsites } from "@/hooks/useWebsites";
-import { CreateOrganization, useAuth, useUser } from "@clerk/nextjs";
-import { Activity, AlertTriangle, Globe, Plus, XCircle } from "lucide-react";
-import dynamic from "next/dynamic";
-import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import { WebsiteCard } from "./components/WebsiteCard"; // Import WebsiteCard from the new file
-
+import {
+    Empty,
+    LoadError,
+    LoadingRows,
+    Page,
+    Panel,
+    Row,
+    Section,
+    Stat,
+    Stats,
+} from "@/components/page";
+import { HistoryBars, Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useLoad } from "@/hooks/useLoad";
 import { useApi } from "@/lib/api";
+import {
+    formatDateTime,
+    formatEvery,
+    formatPercent,
+    shortUrl,
+    timeAgo,
+} from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { CreateOrganization, useUser } from "@clerk/nextjs";
+import { Plus } from "lucide-react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { IncidentList, isOpen, type Incident } from "../incidents/incident";
 
-// Form and validation code is only needed once someone adds a website.
-const CreateWebsiteModal = dynamic(
-    () =>
-        import("./components/CreateWebsiteModal").then(
-            (module) => module.CreateWebsiteModal,
-        ),
-    { ssr: false },
+// Loads when it is first opened.
+const WebsiteDialog = dynamic(() =>
+    import("@/components/website-dialog").then((file) => file.WebsiteDialog),
 );
 
-type UptimeStatus = "good" | "bad" | "unknown";
-
-interface ProcessedWebsite {
+interface Website {
     id: string;
     url: string;
-    status: UptimeStatus;
-    uptimePercentage: number;
-    lastChecked: string;
-    uptimeTicks: UptimeStatus[];
     interval: number;
+    uptimePercentage: number;
+    /** Newest first. */
+    ticks: { createdAt: string; latency: number; status: "Good" | "Bad" }[];
 }
 
-/**
- * Displays a loading placeholder with animated pulsing cards to indicate that website data is being loaded.
- */
+const SHOWN_CHECKS = 30;
 
-function LoadingSpinner() {
-    return (
-        <div className="w-full space-y-6">
-            <div className="flex w-full flex-col gap-4">
-                {[...Array(3)].map((_, i) => (
-                    <div
-                        key={i}
-                        className="animate-pulse rounded-xl border border-gray-200 bg-white p-4 shadow-md dark:border-gray-700 dark:bg-gray-800"
-                    >
-                        <div className="flex items-center">
-                            <div className="mr-4 h-12 w-12 rounded-full bg-gray-200 dark:bg-gray-700"></div>
-                            <div>
-                                <div className="h-4 w-24 rounded bg-gray-200 dark:bg-gray-700 mb-2"></div>
-                                <div className="h-6 w-16 rounded bg-gray-200 dark:bg-gray-700"></div>
-                            </div>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
-}
-
-/**
- * Displays an error message with a retry button.
- *
- * @param message - The error message to display.
- * @param onRetry - Callback invoked when the retry button is clicked.
- */
-function ErrorMessage({
-    message,
-    onRetry,
-}: {
-    message: string;
-    onRetry: () => void;
-}) {
-    return (
-        <div className="my-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-center dark:border-rose-800 dark:bg-rose-900/20">
-            <XCircle className="mx-auto mb-2 h-10 w-10 text-rose-500 dark:text-rose-400" />
-            <p className="mb-3 text-rose-700 dark:text-rose-300">{message}</p>
-            <button
-                onClick={onRetry}
-                className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-600"
-            >
-                Try Again
-            </button>
-        </div>
-    );
-}
-
-/**
- * Renders a summary of monitored websites, showing the total number of sites, average uptime percentage, and the distribution of site statuses.
- *
- * @param websites - The processed website data to summarize.
- */
-function DashboardSummary({ websites }: { websites: ProcessedWebsite[] }) {
-    const stats = useMemo(() => {
-        const totalSites = websites.length;
-        const sitesByStatus = {
-            good: websites.filter((site) => site.status === "good").length,
-            bad: websites.filter((site) => site.status === "bad").length,
-            unknown: websites.filter((site) => site.status === "unknown")
-                .length,
-        };
-
-        const averageUptime =
-            websites.length > 0
-                ? websites.reduce(
-                      (sum, site) => sum + site.uptimePercentage,
-                      0,
-                  ) / websites.length
-                : 0;
-
-        return { totalSites, sitesByStatus, averageUptime };
-    }, [websites]);
-
-    return (
-        <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white p-4 shadow-md dark:border-gray-700 dark:bg-gray-800">
-                <div className="flex items-center">
-                    <div className="mr-4 rounded-full bg-green-100 p-3 dark:bg-green-900/30">
-                        <Globe className="h-5 w-5 text-green-600 dark:text-green-400" />
-                    </div>
-                    <div>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">
-                            Total Websites
-                        </p>
-                        <h3 className="text-2xl font-bold text-gray-900 dark:text-white">
-                            {stats.totalSites}
-                        </h3>
-                    </div>
-                </div>
-            </div>
-
-            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white p-4 shadow-md dark:border-gray-700 dark:bg-gray-800">
-                <div className="flex items-center">
-                    <div className="mr-4 rounded-full bg-emerald-100 p-3 dark:bg-emerald-900/30">
-                        <Activity className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                    </div>
-                    <div>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">
-                            Average Uptime
-                        </p>
-                        <h3 className="text-2xl font-bold text-gray-900 dark:text-white">
-                            {stats.averageUptime.toFixed(1)}%
-                        </h3>
-                    </div>
-                </div>
-            </div>
-
-            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white p-4 shadow-md dark:border-gray-700 dark:bg-gray-800">
-                <div className="flex items-center">
-                    <div className="mr-4 rounded-full bg-amber-100 p-3 dark:bg-amber-900/30">
-                        <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-                    </div>
-                    <div>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">
-                            Site Status
-                        </p>
-                        <div className="mt-1 flex space-x-2">
-                            <div className="flex items-center">
-                                <div className="mr-1 h-2 w-2 rounded-full bg-emerald-500"></div>
-                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    {stats.sitesByStatus.good}
-                                </span>
-                            </div>
-                            <div className="flex items-center">
-                                <div className="mr-1 h-2 w-2 rounded-full bg-rose-500"></div>
-                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    {stats.sitesByStatus.bad}
-                                </span>
-                            </div>
-                            <div className="flex items-center">
-                                <div className="mr-1 h-2 w-2 rounded-full bg-gray-400"></div>
-                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    {stats.sitesByStatus.unknown}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-}
-
-/**
- * Displays an empty state message with an option to add the first website when no websites are being monitored.
- *
- * @param onAddWebsite - Callback invoked when the user clicks the button to add a website.
- */
-function EmptyState({ onAddWebsite }: { onAddWebsite: () => void }) {
-    return (
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white p-8 text-center shadow-md dark:border-gray-700 dark:bg-gray-800">
-            <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-green-100 p-5 dark:bg-green-900/30">
-                <Globe className="h-10 w-10 text-green-600 dark:text-green-400" />
-            </div>
-            <h3 className="mb-2 text-xl font-bold text-gray-900 dark:text-white">
-                No websites to monitor
-            </h3>
-            <p className="mx-auto mb-6 max-w-md text-gray-600 dark:text-gray-300">
-                Add your first website to start monitoring its uptime and
-                performance.
-            </p>
-            <Button onClick={onAddWebsite}>
-                <Plus className="mr-2 h-4 w-4" />
-                Add Your First Website
-            </Button>
-        </div>
-    );
-}
-
-/**
- * Main dashboard component for monitoring website uptime.
- *
- * Manages authentication, website data retrieval and processing, and CRUD operations for monitored websites. Displays summary statistics, website cards, loading and error states, and modals for adding new websites or organizations.
- *
- * @remark If the user has no organization memberships, renders an organization creation screen instead of the dashboard.
- */
-function App() {
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    const { websites, refreshWebsites } = useWebsites();
-    const { orgId, isLoaded } = useAuth();
-    const { user } = useUser();
+export default function DashboardPage() {
     const api = useApi();
+    const { user } = useUser();
+    const { data, error, reload } = useLoad(
+        "dashboard",
+        async (api) => {
+            const [{ websites }, { incidents }] = await Promise.all([
+                api.get<{ websites: Website[] }>("/websites"),
+                api.get<{ incidents: Incident[] }>("/incidents"),
+            ]);
+            return { websites, open: incidents.filter(isOpen) };
+        },
+        { refreshMs: 60_000 },
+    );
+    const [adding, setAdding] = useState(false);
 
-    const processedWebsites = useMemo(() => {
-        return websites.map((website) => {
-            const sortedTicks = [...website.ticks].sort(
-                (a, b) =>
-                    new Date(b.createdAt).getTime() -
-                    new Date(a.createdAt).getTime(),
-            );
-
-            const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
-            const recentTicks = sortedTicks.filter(
-                (tick) => new Date(tick.createdAt) > thirtyMinutesAgo,
-            );
-
-            const windows: UptimeStatus[] = [];
-
-            for (let i = 0; i < 10; i++) {
-                const windowStart = new Date(
-                    Date.now() - (i + 1) * 3 * 60 * 1000,
-                );
-                const windowEnd = new Date(Date.now() - i * 3 * 60 * 1000);
-
-                const windowTicks = recentTicks.filter((tick) => {
-                    const tickTime = new Date(tick.createdAt);
-                    return tickTime >= windowStart && tickTime < windowEnd;
-                });
-
-                const upTicks = windowTicks.filter(
-                    (tick) => tick.status === "Good",
-                ).length;
-                windows[9 - i] =
-                    windowTicks.length === 0
-                        ? "unknown"
-                        : upTicks / windowTicks.length >= 0.5
-                          ? "good"
-                          : "bad";
-            }
-
-            const lastChecked = sortedTicks[0]
-                ? new Date(sortedTicks[0].createdAt).toLocaleTimeString()
-                : "Never";
-
-            const lastThreeTicks = windows.slice(-3);
-            const lastItems = sortedTicks.slice(0, 1);
-
-            const goodCount = lastItems?.filter(
-                (data) => data.status == "Good",
-            ).length;
-            const badCount = lastItems?.filter(
-                (data) => data.status == "Bad",
-            ).length;
-
-            let derivedStatus: "good" | "bad" | "unknown";
-            if (goodCount === 1) {
-                derivedStatus = "good";
-            } else if (badCount === 1) {
-                derivedStatus = "bad";
-            } else if (lastThreeTicks.every((t) => t === "unknown")) {
-                derivedStatus = "unknown";
-            } else {
-                derivedStatus = "unknown";
-            }
-
-            return {
-                id: website.id,
-                url: website.url,
-                status: derivedStatus,
-                uptimePercentage: website.uptimePercentage,
-                lastChecked,
-                uptimeTicks: windows,
-                interval: website.interval,
-            };
-        });
-    }, [websites]);
-
-    React.useEffect(() => {
-        if (!isLoaded) return;
-        setLoading(true);
-        refreshWebsites()
-            .then(() => setLoading(false))
-            .catch(() => {
-                setError("Failed to fetch websites");
-                setLoading(false);
-            });
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isLoaded, orgId]);
-
+    // Our API needs its own record of the user before it can save anything.
     useEffect(() => {
-        const syncUser = async () => {
-            try {
-                await api.post("/user", {
-                    email: user?.primaryEmailAddress?.emailAddress,
-                    imageUrl: user?.imageUrl,
-                });
-                // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            } catch (error) {
-                toast.error("Failed to synchronize user");
-            }
-        };
-        if (user?.primaryEmailAddress?.emailAddress) {
-            syncUser();
-        }
+        const email = user?.primaryEmailAddress?.emailAddress;
+        if (!email) return;
+        api.post("/user", { email, imageUrl: user.imageUrl }).catch(() =>
+            toast.error("Your account didn't sync. Reload the page."),
+        );
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user?.id]);
 
-    const handleAddWebsite = async (url: string | null, interval?: number) => {
-        if (url === null) {
-            setIsModalOpen(false);
-            return;
-        }
-
-        setIsModalOpen(false);
-        try {
-            await api.post(`/website`, {
-                url,
-                // The form uses minutes, the API seconds.
-                interval: interval && interval * 60,
-            });
-            await refreshWebsites();
-            toast.success(`${url} is now being monitored`);
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        } catch (err) {
-            setError("Failed to add website");
-        }
-    };
-
-    if (user?.organizationMemberships?.length === 0) {
+    if (user?.organizationMemberships.length === 0) {
         return (
-            <div className="flex min-h-screen w-full max-w-full items-center justify-center transition-colors duration-200">
+            <Page
+                title="Create an organization"
+                description="Websites belong to an organization, so you can share them with your team."
+            >
                 <CreateOrganization />
-            </div>
+            </Page>
         );
     }
+
+    const websites = data?.websites;
+    const add = (
+        <Button onClick={() => setAdding(true)}>
+            <Plus /> Add website
+        </Button>
+    );
     return (
-        <div className="min-h-screen w-full max-w-full bg-white transition-colors duration-200 dark:bg-gray-900">
-            <div className="mx-auto px-4 py-6 sm:px-6">
-                <div className="mb-6 flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-                            Dashboard
-                        </h1>
-                    </div>
-                    <div className="flex items-center space-x-3">
-                        <Button onClick={() => setIsModalOpen(true)}>
-                            <Plus className="h-4 w-4" />
-                            <span className="font-medium">Add Website</span>
-                        </Button>
-                    </div>
-                </div>
-
-                {!loading && !error && processedWebsites.length > 0 && (
-                    <DashboardSummary websites={processedWebsites} />
-                )}
-
-                {loading ? (
-                    <LoadingSpinner />
-                ) : error ? (
-                    <ErrorMessage
-                        message={error}
-                        onRetry={() => {
-                            setError(null);
-                            setLoading(true);
-                            refreshWebsites()
-                                .then(() => setLoading(false))
-                                .catch(() => {
-                                    setError("Failed to fetch websites");
-                                    setLoading(false);
-                                });
-                        }}
-                    />
-                ) : (
-                    <div className="space-y-4">
-                        {processedWebsites.length > 0 ? (
-                            processedWebsites.map((website) => (
-                                <WebsiteCard
-                                    key={website.id}
-                                    website={website}
-                                    onDelete={refreshWebsites}
-                                />
-                            ))
-                        ) : (
-                            <EmptyState
-                                onAddWebsite={() => setIsModalOpen(true)}
-                            />
-                        )}
-                    </div>
-                )}
-            </div>
-
-            {isModalOpen && (
-                <CreateWebsiteModal isOpen onClose={handleAddWebsite} />
+        <Page
+            title="Dashboard"
+            description={websites?.length ? summary(websites) : undefined}
+            actions={websites?.length ? add : undefined}
+        >
+            {data && websites?.length ? (
+                <Overview websites={websites} open={data.open} />
+            ) : websites ? (
+                <Empty title="Add your first website" action={add}>
+                    We&apos;ll check it on a schedule and tell you when it stops
+                    responding.
+                </Empty>
+            ) : error ? (
+                <LoadError message={error} onRetry={reload} />
+            ) : (
+                <LoadingRows />
             )}
-        </div>
+
+            {adding && (
+                <WebsiteDialog
+                    onClose={() => setAdding(false)}
+                    onSave={async (website) => {
+                        await api.post("/website", website);
+                        toast.success(`Monitoring ${shortUrl(website.url)}`);
+                        await reload();
+                    }}
+                />
+            )}
+        </Page>
     );
 }
 
-export default App;
+/** Down first, then waiting for a check, then up. */
+const ORDER = { Bad: 0, none: 1, Good: 2 };
+const order = ({ ticks }: Website) => ORDER[ticks[0]?.status ?? "none"];
+
+const mean = (numbers: number[]) =>
+    numbers.reduce((sum, number) => sum + number, 0) / numbers.length;
+
+function summary(websites: Website[]) {
+    const down = websites.filter((site) => site.ticks[0]?.status === "Bad");
+    if (down.length === 1) return `${shortUrl(down[0].url)} is down.`;
+    if (down.length) return `${down.length} websites are down.`;
+    if (websites.some((site) => !site.ticks.length)) {
+        return "Waiting for the first checks.";
+    }
+    return websites.length === 1
+        ? "Your website is up."
+        : `All ${websites.length} websites are up.`;
+}
+
+function Overview({
+    websites,
+    open,
+}: {
+    websites: Website[];
+    open: Incident[];
+}) {
+    const [search, setSearch] = useState("");
+    const checked = websites.filter((site) => site.ticks.length);
+    const responses = checked.flatMap(({ ticks }) =>
+        ticks[0].status === "Good" ? ticks[0].latency : [],
+    );
+    const shown = websites
+        .filter(({ url }) =>
+            url.toLowerCase().includes(search.trim().toLowerCase()),
+        )
+        .toSorted(
+            (a, b) =>
+                order(a) - order(b) ||
+                shortUrl(a.url).localeCompare(shortUrl(b.url)),
+        );
+
+    return (
+        <>
+            <Stats>
+                <Stat label="Up now" note={`of ${websites.length}`}>
+                    {responses.length}
+                </Stat>
+                <Stat label="Average uptime">
+                    {checked.length
+                        ? formatPercent(
+                              mean(
+                                  checked.map((site) => site.uptimePercentage),
+                              ),
+                          )
+                        : "–"}
+                </Stat>
+                <Stat label="Average response">
+                    {responses.length
+                        ? `${Math.round(mean(responses))} ms`
+                        : "–"}
+                </Stat>
+                <Stat label="Open incidents">{open.length}</Stat>
+            </Stats>
+
+            {open.length > 0 && (
+                <Section
+                    title="Needs attention"
+                    actions={
+                        open.length > 3 && (
+                            <Button variant="ghost" size="sm" asChild>
+                                <Link href="/incidents">
+                                    See all {open.length}
+                                </Link>
+                            </Button>
+                        )
+                    }
+                >
+                    <IncidentList
+                        incidents={open.slice(0, 3)}
+                        className="border-destructive/40"
+                    />
+                </Section>
+            )}
+
+            <Section
+                title="Websites"
+                actions={
+                    websites.length > 5 && (
+                        <Input
+                            type="search"
+                            aria-label="Search websites"
+                            placeholder="Search websites"
+                            className="sm:max-w-xs"
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                        />
+                    )
+                }
+            >
+                {shown.length ? (
+                    <Panel as="ul">
+                        {shown.map((website) => (
+                            <WebsiteRow key={website.id} website={website} />
+                        ))}
+                    </Panel>
+                ) : (
+                    <Empty title="No matches">
+                        No websites match “{search.trim()}”.
+                    </Empty>
+                )}
+            </Section>
+        </>
+    );
+}
+
+function WebsiteRow({
+    website: { id, url, interval, ticks, uptimePercentage },
+}: {
+    website: Website;
+}) {
+    const latest = ticks.at(0);
+    return (
+        <Row
+            href={`/dashboard/${id}`}
+            title={shortUrl(url)}
+            meta={
+                <>
+                    {!latest ? (
+                        <Status tone="none">Not checked yet</Status>
+                    ) : latest.status === "Good" ? (
+                        <Status tone="good">Up</Status>
+                    ) : (
+                        <Status tone="bad">Down</Status>
+                    )}
+                    {latest && <span>Checked {timeAgo(latest.createdAt)}</span>}
+                    <span className="hidden sm:inline">
+                        Checks {formatEvery(interval)}
+                    </span>
+                </>
+            }
+        >
+            <HistoryBars
+                className="hidden h-7 w-44 lg:flex"
+                length={SHOWN_CHECKS}
+                bars={ticks
+                    .slice(0, SHOWN_CHECKS)
+                    .reverse()
+                    .map((tick) => ({
+                        good: tick.status === "Good",
+                        title: `${tick.status === "Good" ? "Up" : "Down"}, ${formatDateTime(tick.createdAt)}`,
+                    }))}
+            />
+            <Figure label="response" className="hidden sm:block">
+                {latest?.status === "Good"
+                    ? `${Math.round(latest.latency)} ms`
+                    : "–"}
+            </Figure>
+            <Figure label="uptime">
+                {latest ? formatPercent(uptimePercentage) : "–"}
+            </Figure>
+        </Row>
+    );
+}
+
+function Figure({
+    label,
+    className,
+    children,
+}: {
+    label: string;
+    className?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className={cn("w-16 shrink-0 text-right", className)}>
+            <div className="text-sm font-medium tabular-nums">{children}</div>
+            <div className="text-muted-foreground text-xs">{label}</div>
+        </div>
+    );
+}

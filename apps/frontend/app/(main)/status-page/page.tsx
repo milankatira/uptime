@@ -1,103 +1,101 @@
 "use client";
+import { Empty, LoadError, LoadingRows, Page, Panel } from "@/components/page";
 import { Button } from "@/components/ui/button";
-import { useWebsites } from "@/hooks/useWebsites";
-import { useAuth } from "@clerk/nextjs";
-import { Eye } from "lucide-react";
-import React, { useEffect } from "react";
+import { useLoad } from "@/hooks/useLoad";
+import { formatPercent, shortUrl } from "@/lib/format";
+import { Copy, ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
 
-/**
- * Renders a table of websites with actions to view each site's status page.
- *
- * Displays each website's URL and ID, and provides a button to open its status page in a new browser tab. If no websites are available, shows a message indicating that no status pages are found.
- */
-function StatusPageList() {
-    const { websites, refreshWebsites } = useWebsites();
-    const { isLoaded, orgId } = useAuth();
-
-    useEffect(() => {
-        if (!isLoaded) return;
-        refreshWebsites().catch(() => toast.error("Failed to load websites"));
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isLoaded, orgId]);
-
-    return (
-        <div className="w-full bg-white px-4 py-8 sm:px-6 lg:px-8 dark:bg-gray-900">
-            <div className="mb-6 flex items-center justify-between">
-                <h1 className="text-2xl font-medium text-white">
-                    Status pages.
-                </h1>
-            </div>
-
-            <div className="bg-dark-lighter border-dark-border overflow-hidden rounded-lg border">
-                <div className="overflow-x-auto">
-                    <table className="w-full">
-                        <thead>
-                            <tr className="border-dark-border text-muted-foreground border-b text-sm uppercase tracking-wider">
-                                <th className="px-4 py-3 text-left font-semibold">
-                                    Name
-                                </th>
-                                <th className="px-4 py-3 text-left font-semibold">
-                                    Actions
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {websites && websites.length > 0 ? (
-                                websites.map((site) => (
-                                    <tr
-                                        key={site.id}
-                                        className="border-dark-border hover:bg-secondary/10 border-b transition-colors duration-200"
-                                    >
-                                        <td className="p-4">
-                                            <div className="flex items-center gap-3">
-                                                <div>
-                                                    <div className="font-medium text-white">
-                                                        {site.url}
-                                                    </div>
-                                                    <div className="text-muted-foreground text-sm">
-                                                        ID: {site.id}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </td>
-
-                                        <td className="p-4">
-                                            <div className="flex items-center gap-2">
-                                                <Button
-                                                    size="icon"
-                                                    variant="ghost"
-                                                    className="text-muted-foreground h-8 w-8 hover:text-white"
-                                                    onClick={() =>
-                                                        window.open(
-                                                            `/status-page/${site.id}`,
-                                                            "_blank",
-                                                            "noopener,noreferrer",
-                                                        )
-                                                    }
-                                                >
-                                                    <Eye className="h-4 w-4" />
-                                                </Button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))
-                            ) : (
-                                <tr>
-                                    <td
-                                        colSpan={4}
-                                        className="text-muted-foreground p-4 text-center"
-                                    >
-                                        No status pages found.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    );
+interface Website {
+    id: string;
+    url: string;
+    uptimePercentage: number;
+    ticks: unknown[];
 }
 
-export default StatusPageList;
+export default function StatusPagesPage() {
+    const { data, error, reload } = useLoad("websites", (api) =>
+        api.get<{ websites: Website[] }>("/websites"),
+    );
+    return (
+        <Page
+            title="Status pages"
+            description="Every website has a public page. Anyone with its link can see whether the website is up."
+        >
+            {data?.websites.length ? (
+                <Panel as="ul">
+                    {data.websites.map((website) => (
+                        <li
+                            key={website.id}
+                            className="flex items-center justify-between gap-4 px-5 py-4"
+                        >
+                            <div className="min-w-0">
+                                <p className="truncate font-medium">
+                                    {shortUrl(website.url)}
+                                </p>
+                                <p className="text-muted-foreground mt-1 text-xs">
+                                    {website.ticks.length
+                                        ? `${formatPercent(website.uptimePercentage)} uptime`
+                                        : "Not checked yet"}
+                                </p>
+                            </div>
+                            <div className="flex shrink-0 gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    aria-label={`Copy the status page link for ${shortUrl(website.url)}`}
+                                    onClick={() =>
+                                        navigator.clipboard
+                                            .writeText(
+                                                `${location.origin}/status-page/${website.id}`,
+                                            )
+                                            .then(
+                                                () =>
+                                                    toast.success(
+                                                        "Link copied",
+                                                    ),
+                                                () =>
+                                                    toast.error(
+                                                        "Couldn't copy the link",
+                                                    ),
+                                            )
+                                    }
+                                >
+                                    <Copy />
+                                    <span className="hidden sm:inline">
+                                        Copy link
+                                    </span>
+                                </Button>
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link
+                                        href={`/status-page/${website.id}`}
+                                        target="_blank"
+                                        aria-label={`Open the status page for ${shortUrl(website.url)}`}
+                                    >
+                                        Open <ExternalLink />
+                                    </Link>
+                                </Button>
+                            </div>
+                        </li>
+                    ))}
+                </Panel>
+            ) : data ? (
+                <Empty
+                    title="No status pages yet"
+                    action={
+                        <Button asChild>
+                            <Link href="/dashboard">Go to dashboard</Link>
+                        </Button>
+                    }
+                >
+                    Add a website and its status page is ready to share.
+                </Empty>
+            ) : error ? (
+                <LoadError message={error} onRetry={reload} />
+            ) : (
+                <LoadingRows />
+            )}
+        </Page>
+    );
+}
