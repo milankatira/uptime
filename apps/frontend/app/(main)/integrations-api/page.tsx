@@ -43,6 +43,8 @@ export default function IntegrationsPage() {
     );
     const [email, setEmail] = useState("");
     const [busy, setBusy] = useState(false);
+    /** The app or address a test is being sent to. */
+    const [testing, setTesting] = useState<string | null>(null);
 
     async function run(action: () => Promise<unknown>) {
         setBusy(true);
@@ -54,6 +56,31 @@ export default function IntegrationsPage() {
         }
         setBusy(false);
     }
+
+    /** Tests the given connections, or the account's own address if undefined. */
+    async function sendTest(name: string, ids: (string | undefined)[]) {
+        setTesting(name);
+        try {
+            const [{ message }] = await Promise.all(
+                ids.map((id) => api.post("/connections/test", { id })),
+            );
+            toast.success(message);
+        } catch (error) {
+            toast.error(errorMessage(error));
+        }
+        setTesting(null);
+    }
+    const testButton = (name: string, ids: (string | undefined)[]) => (
+        <Button
+            variant="outline"
+            size="sm"
+            disabled={testing !== null}
+            aria-label={`Send a test to ${name}`}
+            onClick={() => sendTest(name, ids)}
+        >
+            {testing === name ? "Sending…" : "Send test"}
+        </Button>
+    );
 
     const emails = data?.filter((connection) => connection.type === "Email");
     return (
@@ -87,9 +114,23 @@ export default function IntegrationsPage() {
                                     {data.some(
                                         ({ type }) => type === app.type,
                                     ) ? (
-                                        <Status tone="good" className="text-sm">
-                                            Connected
-                                        </Status>
+                                        <div className="flex shrink-0 flex-col items-end gap-x-4 gap-y-2 sm:flex-row sm:items-center">
+                                            <Status
+                                                tone="good"
+                                                className="text-sm"
+                                            >
+                                                Connected
+                                            </Status>
+                                            {testButton(
+                                                app.type,
+                                                data
+                                                    .filter(
+                                                        ({ type }) =>
+                                                            type === app.type,
+                                                    )
+                                                    .map(({ id }) => id),
+                                            )}
+                                        </div>
                                     ) : app.connectUrl ? (
                                         <Button variant="outline" asChild>
                                             <a
