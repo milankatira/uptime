@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { sendTestMessage } from "../alerts.ts";
 import { currentUser, HttpError, requireAuth } from "../auth.ts";
 import { db } from "../db.ts";
 
@@ -57,6 +58,27 @@ users.delete("/connections", requireAuth, async (req, res) => {
     });
     if (!count) throw new HttpError(404, "Connection not found");
     res.json({ id });
+});
+
+/** Tests one connection, or the account's own address when no `id` is given. */
+users.post("/connections/test", requireAuth, async (req, res) => {
+    const user = await currentUser(req);
+    const id = req.body?.id;
+    const connection = id
+        ? await db.connections.findFirst({
+              where: { id: String(id), userId: user.id },
+              include: { Slack: true, DiscordWebhook: true },
+          })
+        : { type: "Email", email: user.email };
+    if (!connection) throw new HttpError(404, "Connection not found");
+
+    await sendTestMessage(connection);
+    res.json({
+        message:
+            connection.type === "Email" && !user.emailNotifications
+                ? "Test email sent, but email alerts are off in Settings"
+                : `Test sent to ${connection.email ?? connection.type}`,
+    });
 });
 
 users.post("/connections/slack", requireAuth, async (req, res) => {
