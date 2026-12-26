@@ -16,7 +16,7 @@ export function Segmented<T extends string>({
         <div
             role="group"
             aria-label={label}
-            className="bg-muted inline-flex rounded-md p-1"
+            className="bg-muted inline-flex self-start rounded-md p-1"
         >
             {options.map((option) => (
                 <button

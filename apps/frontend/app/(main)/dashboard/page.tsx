@@ -1,7 +1,18 @@
 "use client";
-import { Empty, LoadError, LoadingRows, Page, Panel } from "@/components/page";
+import {
+    Empty,
+    LoadError,
+    LoadingRows,
+    Page,
+    Panel,
+    Row,
+    Section,
+    Stat,
+    Stats,
+} from "@/components/page";
 import { HistoryBars, Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useLoad } from "@/hooks/useLoad";
 import { useApi } from "@/lib/api";
 import {
@@ -11,17 +22,16 @@ import {
     shortUrl,
     timeAgo,
 } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { CreateOrganization, useUser } from "@clerk/nextjs";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { IncidentList, isOpen, type Incident } from "../incidents/incident";
 
-// Dialogs load when they are first opened.
-const ConfirmDialog = dynamic(() =>
-    import("@/components/confirm-dialog").then((file) => file.ConfirmDialog),
-);
+// Loads when it is first opened.
 const WebsiteDialog = dynamic(() =>
     import("@/components/website-dialog").then((file) => file.WebsiteDialog),
 );
@@ -32,7 +42,7 @@ interface Website {
     interval: number;
     uptimePercentage: number;
     /** Newest first. */
-    ticks: { createdAt: string; status: "Good" | "Bad" }[];
+    ticks: { createdAt: string; latency: number; status: "Good" | "Bad" }[];
 }
 
 const SHOWN_CHECKS = 30;
@@ -41,11 +51,17 @@ export default function DashboardPage() {
     const api = useApi();
     const { user } = useUser();
     const { data, error, reload } = useLoad(
-        (api) => api.get<{ websites: Website[] }>("/websites"),
+        "dashboard",
+        async (api) => {
+            const [{ websites }, { incidents }] = await Promise.all([
+                api.get<{ websites: Website[] }>("/websites"),
+                api.get<{ incidents: Incident[] }>("/incidents"),
+            ]);
+            return { websites, open: incidents.filter(isOpen) };
+        },
         { refreshMs: 60_000 },
     );
     const [adding, setAdding] = useState(false);
-    const [deleting, setDeleting] = useState<Website | null>(null);
 
     // Our API needs its own record of the user before it can save anything.
     useEffect(() => {
@@ -80,16 +96,8 @@ export default function DashboardPage() {
             description={websites?.length ? summary(websites) : undefined}
             actions={websites?.length ? add : undefined}
         >
-            {websites?.length ? (
-                <Panel as="ul">
-                    {websites.map((website) => (
-                        <WebsiteRow
-                            key={website.id}
-                            website={website}
-                            onDelete={() => setDeleting(website)}
-                        />
-                    ))}
-                </Panel>
+            {data && websites?.length ? (
+                <Overview websites={websites} open={data.open} />
             ) : websites ? (
                 <Empty title="Add your first website" action={add}>
                     We&apos;ll check it on a schedule and tell you when it stops
@@ -111,29 +119,21 @@ export default function DashboardPage() {
                     }}
                 />
             )}
-            {deleting && (
-                <ConfirmDialog
-                    title={`Stop monitoring ${shortUrl(deleting.url)}?`}
-                    description="Checks and alerts for this website stop, and it leaves your dashboard."
-                    action="Stop monitoring"
-                    onClose={() => setDeleting(null)}
-                    onConfirm={async () => {
-                        await api.delete("/website", {
-                            websiteId: deleting.id,
-                        });
-                        await reload();
-                    }}
-                />
-            )}
         </Page>
     );
 }
 
+/** Down first, then waiting for a check, then up. */
+const ORDER = { Bad: 0, none: 1, Good: 2 };
+const order = ({ ticks }: Website) => ORDER[ticks[0]?.status ?? "none"];
+
+const mean = (numbers: number[]) =>
+    numbers.reduce((sum, number) => sum + number, 0) / numbers.length;
+
 function summary(websites: Website[]) {
     const down = websites.filter((site) => site.ticks[0]?.status === "Bad");
-    if (down.length) {
-        return `${down.length} of ${websites.length} websites not responding.`;
-    }
+    if (down.length === 1) return `${shortUrl(down[0].url)} is down.`;
+    if (down.length) return `${down.length} websites are down.`;
     if (websites.some((site) => !site.ticks.length)) {
         return "Waiting for the first checks.";
     }
@@ -142,25 +142,114 @@ function summary(websites: Website[]) {
         : `All ${websites.length} websites are up.`;
 }
 
+function Overview({
+    websites,
+    open,
+}: {
+    websites: Website[];
+    open: Incident[];
+}) {
+    const [search, setSearch] = useState("");
+    const checked = websites.filter((site) => site.ticks.length);
+    const responses = checked.flatMap(({ ticks }) =>
+        ticks[0].status === "Good" ? ticks[0].latency : [],
+    );
+    const shown = websites
+        .filter(({ url }) =>
+            url.toLowerCase().includes(search.trim().toLowerCase()),
+        )
+        .toSorted(
+            (a, b) =>
+                order(a) - order(b) ||
+                shortUrl(a.url).localeCompare(shortUrl(b.url)),
+        );
+
+    return (
+        <>
+            <Stats>
+                <Stat label="Up now" note={`of ${websites.length}`}>
+                    {responses.length}
+                </Stat>
+                <Stat label="Average uptime">
+                    {checked.length
+                        ? formatPercent(
+                              mean(
+                                  checked.map((site) => site.uptimePercentage),
+                              ),
+                          )
+                        : "–"}
+                </Stat>
+                <Stat label="Average response">
+                    {responses.length
+                        ? `${Math.round(mean(responses))} ms`
+                        : "–"}
+                </Stat>
+                <Stat label="Open incidents">{open.length}</Stat>
+            </Stats>
+
+            {open.length > 0 && (
+                <Section
+                    title="Needs attention"
+                    actions={
+                        open.length > 3 && (
+                            <Button variant="ghost" size="sm" asChild>
+                                <Link href="/incidents">
+                                    See all {open.length}
+                                </Link>
+                            </Button>
+                        )
+                    }
+                >
+                    <IncidentList
+                        incidents={open.slice(0, 3)}
+                        className="border-destructive/40"
+                    />
+                </Section>
+            )}
+
+            <Section
+                title="Websites"
+                actions={
+                    websites.length > 5 && (
+                        <Input
+                            type="search"
+                            aria-label="Search websites"
+                            placeholder="Search websites"
+                            className="sm:max-w-xs"
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                        />
+                    )
+                }
+            >
+                {shown.length ? (
+                    <Panel as="ul">
+                        {shown.map((website) => (
+                            <WebsiteRow key={website.id} website={website} />
+                        ))}
+                    </Panel>
+                ) : (
+                    <Empty title="No matches">
+                        No websites match “{search.trim()}”.
+                    </Empty>
+                )}
+            </Section>
+        </>
+    );
+}
+
 function WebsiteRow({
-    website,
-    onDelete,
+    website: { id, url, interval, ticks, uptimePercentage },
 }: {
     website: Website;
-    onDelete: () => void;
 }) {
-    const { url, interval, ticks, uptimePercentage } = website;
     const latest = ticks.at(0);
     return (
-        <li className="hover:bg-accent/40 relative flex items-center gap-4 px-5 py-4 transition-colors sm:gap-6">
-            <div className="min-w-0 flex-1">
-                <Link
-                    href={`/dashboard/${website.id}`}
-                    className="block truncate font-medium after:absolute after:inset-0"
-                >
-                    {shortUrl(url)}
-                </Link>
-                <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 text-xs">
+        <Row
+            href={`/dashboard/${id}`}
+            title={shortUrl(url)}
+            meta={
+                <>
                     {!latest ? (
                         <Status tone="none">Not checked yet</Status>
                     ) : latest.status === "Good" ? (
@@ -172,8 +261,9 @@ function WebsiteRow({
                     <span className="hidden sm:inline">
                         Checks {formatEvery(interval)}
                     </span>
-                </div>
-            </div>
+                </>
+            }
+        >
             <HistoryBars
                 className="hidden h-7 w-44 lg:flex"
                 length={SHOWN_CHECKS}
@@ -185,21 +275,31 @@ function WebsiteRow({
                         title: `${tick.status === "Good" ? "Up" : "Down"}, ${formatDateTime(tick.createdAt)}`,
                     }))}
             />
-            <div className="w-14 text-right">
-                <div className="font-medium tabular-nums">
-                    {latest ? formatPercent(uptimePercentage) : "–"}
-                </div>
-                <div className="text-muted-foreground text-xs">uptime</div>
-            </div>
-            <Button
-                variant="ghost"
-                size="icon"
-                className="text-muted-foreground hover:text-destructive relative -mr-2"
-                aria-label={`Stop monitoring ${shortUrl(url)}`}
-                onClick={onDelete}
-            >
-                <Trash2 />
-            </Button>
-        </li>
+            <Figure label="response" className="hidden sm:block">
+                {latest?.status === "Good"
+                    ? `${Math.round(latest.latency)} ms`
+                    : "–"}
+            </Figure>
+            <Figure label="uptime">
+                {latest ? formatPercent(uptimePercentage) : "–"}
+            </Figure>
+        </Row>
+    );
+}
+
+function Figure({
+    label,
+    className,
+    children,
+}: {
+    label: string;
+    className?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className={cn("w-16 shrink-0 text-right", className)}>
+            <div className="text-sm font-medium tabular-nums">{children}</div>
+            <div className="text-muted-foreground text-xs">{label}</div>
+        </div>
     );
 }

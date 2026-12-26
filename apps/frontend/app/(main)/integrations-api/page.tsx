@@ -1,5 +1,11 @@
 "use client";
-import { LoadError, LoadingRows, Page, Panel, Section } from "@/components/page";
+import {
+    LoadError,
+    LoadingRows,
+    Page,
+    Panel,
+    Section,
+} from "@/components/page";
 import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,7 +38,7 @@ const APPS = [
 
 export default function IntegrationsPage() {
     const api = useApi();
-    const { data, error, reload } = useLoad((api) =>
+    const { data, error, reload } = useLoad("connections", (api) =>
         api.get<Connection[]>("/connections"),
     );
     const [email, setEmail] = useState("");
@@ -81,10 +87,7 @@ export default function IntegrationsPage() {
                                     {data.some(
                                         ({ type }) => type === app.type,
                                     ) ? (
-                                        <Status
-                                            tone="good"
-                                            className="text-sm"
-                                        >
+                                        <Status tone="good" className="text-sm">
                                             Connected
                                         </Status>
                                     ) : app.connectUrl ? (

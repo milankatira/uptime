@@ -26,7 +26,7 @@ export default function SettingsPage() {
         () => true,
         () => false,
     );
-    const { data, error, reload } = useLoad((api) =>
+    const { data, error, reload } = useLoad("preferences", (api) =>
         api.get<{ emailNotifications: boolean }>("/preferences"),
     );
     const [saving, setSaving] = useState<boolean | null>(null);

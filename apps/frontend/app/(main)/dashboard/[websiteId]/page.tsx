@@ -1,9 +1,17 @@
 "use client";
-import { LoadError, LoadingRows, Page, Panel, Section } from "@/components/page";
+import {
+    LoadError,
+    LoadingRows,
+    Page,
+    Panel,
+    Section,
+    Stat,
+    Stats,
+} from "@/components/page";
 import { HistoryBars, Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
-import { useLoad } from "@/hooks/useLoad";
+import { forgetLoaded, useLoad } from "@/hooks/useLoad";
 import { useApi } from "@/lib/api";
 import {
     formatDateTime,
@@ -15,9 +23,10 @@ import {
 import { ExternalLink, Pencil } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { IncidentList, isOpen, type Incident } from "../../incidents/incident";
 
 // The chart library is large, so load it after the page is visible.
 const ResponseChart = dynamic(() => import("./response-chart"), {
@@ -25,6 +34,9 @@ const ResponseChart = dynamic(() => import("./response-chart"), {
     loading: () => <div className="h-60" />,
 });
 
+const ConfirmDialog = dynamic(() =>
+    import("@/components/confirm-dialog").then((file) => file.ConfirmDialog),
+);
 const WebsiteDialog = dynamic(() =>
     import("@/components/website-dialog").then((file) => file.WebsiteDialog),
 );
@@ -68,26 +80,40 @@ const formatDay = (time: number) =>
 export default function WebsitePage() {
     const websiteId = String(useParams().websiteId);
     const api = useApi();
+    const router = useRouter();
     const [range, setRange] = useState<Range>("30m");
     const [editing, setEditing] = useState(false);
+    const [deleting, setDeleting] = useState(false);
 
     const { data, error, reload } = useLoad(
+        `website ${websiteId} ${range}`,
         async (api) => {
             const status = (duration: Range) =>
                 api.get<WebsiteStatus>("/website/status", {
                     websiteId,
                     duration,
                 });
-            const [recent, selected, errors] = await Promise.all([
-                status("30m"),
-                range === "30m" ? null : status(range),
-                api.get<{ timestamp: string }[]>("/website/error-graph", {
-                    websiteId,
-                }),
-            ]);
-            return { recent, selected: selected ?? recent, errors, range };
+            const [recent, selected, errors, { incidents }] = await Promise.all(
+                [
+                    status("30m"),
+                    range === "30m" ? null : status(range),
+                    api.get<{ timestamp: string }[]>("/website/error-graph", {
+                        websiteId,
+                    }),
+                    api.get<{ incidents: Incident[] }>("/incidents"),
+                ],
+            );
+            return {
+                recent,
+                selected: selected ?? recent,
+                errors,
+                range,
+                incidents: incidents.filter(
+                    (incident) => incident.websiteId === websiteId,
+                ),
+            };
         },
-        { key: `${websiteId} ${range}`, refreshMs: 60_000 },
+        { refreshMs: 60_000 },
     );
 
     const back = { href: "/dashboard", label: "Dashboard" };
@@ -103,7 +129,8 @@ export default function WebsitePage() {
         );
     }
 
-    const { recent, selected, errors } = data;
+    const { recent, selected, errors, incidents } = data;
+    const open = incidents.filter(isOpen);
     const format = data.range === "30m" ? formatTime : formatDay;
     const { bars, start } = HISTORY[data.range];
     const windows = selected.averagedTicks.toReversed();
@@ -128,7 +155,10 @@ export default function WebsitePage() {
             actions={
                 <>
                     <Button variant="outline" asChild>
-                        <Link href={`/status-page/${websiteId}`} target="_blank">
+                        <Link
+                            href={`/status-page/${websiteId}`}
+                            target="_blank"
+                        >
                             Status page <ExternalLink />
                         </Link>
                     </Button>
@@ -138,6 +168,12 @@ export default function WebsitePage() {
                 </>
             }
         >
+            {open.length > 0 && (
+                <IncidentList
+                    incidents={open}
+                    className="border-destructive/40 mb-8"
+                />
+            )}
             <div className="mb-4">
                 <Segmented
                     label="Time range"
@@ -146,10 +182,7 @@ export default function WebsitePage() {
                     onChange={setRange}
                 />
             </div>
-            <Panel
-                as="dl"
-                className="bg-border grid grid-cols-2 gap-px overflow-hidden sm:grid-cols-4"
-            >
+            <Stats>
                 <Stat label="Uptime">
                     {windows.length
                         ? formatPercent(selected.uptimePercentage)
@@ -164,7 +197,7 @@ export default function WebsitePage() {
                 <Stat label="Checks so far">
                     {selected.totalTicks.toLocaleString("en")}
                 </Stat>
-            </Panel>
+            </Stats>
 
             <Section title="History">
                 <Panel className="p-5">
@@ -200,27 +233,66 @@ export default function WebsitePage() {
                 </Panel>
             </Section>
 
-            <Section title="Failed checks">
-                {errors.length ? (
-                    <Panel as="ul">
-                        {errors.slice(0, 10).map(({ timestamp }) => (
-                            <li
-                                key={timestamp}
-                                className="flex justify-between gap-4 px-5 py-3 text-sm"
-                            >
-                                <span>{formatDateTime(timestamp)}</span>
-                                <span className="text-muted-foreground">
-                                    {timeAgo(timestamp)}
-                                </span>
-                            </li>
-                        ))}
-                    </Panel>
+            <Section title="Past incidents">
+                {incidents.length > open.length ? (
+                    <IncidentList
+                        incidents={incidents
+                            .filter((incident) => !isOpen(incident))
+                            .slice(0, 5)}
+                    />
                 ) : (
                     <Panel className="text-muted-foreground px-5 py-4 text-sm">
-                        No failed checks.
+                        None so far.
                     </Panel>
                 )}
+                {errors.length > 0 && (
+                    <details className="mt-4 text-sm">
+                        <summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer transition-colors">
+                            Latest failed checks
+                        </summary>
+                        <Panel as="ul" className="mt-3">
+                            {errors.slice(0, 10).map(({ timestamp }) => (
+                                <li
+                                    key={timestamp}
+                                    className="flex justify-between gap-4 px-5 py-3"
+                                >
+                                    <span>{formatDateTime(timestamp)}</span>
+                                    <span className="text-muted-foreground">
+                                        {timeAgo(timestamp)}
+                                    </span>
+                                </li>
+                            ))}
+                        </Panel>
+                    </details>
+                )}
             </Section>
+
+            <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t pt-6">
+                <p className="text-muted-foreground text-sm">
+                    Stop checks and alerts, and remove it from your dashboard.
+                </p>
+                <Button
+                    variant="outline"
+                    className="text-destructive"
+                    onClick={() => setDeleting(true)}
+                >
+                    Stop monitoring
+                </Button>
+            </div>
+
+            {deleting && (
+                <ConfirmDialog
+                    title={`Stop monitoring ${shortUrl(recent.url)}?`}
+                    description="Checks and alerts for this website stop, and it leaves your dashboard."
+                    action="Stop monitoring"
+                    onClose={() => setDeleting(false)}
+                    onConfirm={async () => {
+                        await api.delete("/website", { websiteId });
+                        forgetLoaded();
+                        router.push("/dashboard");
+                    }}
+                />
+            )}
 
             {editing && (
                 <WebsiteDialog
@@ -234,22 +306,5 @@ export default function WebsitePage() {
                 />
             )}
         </Page>
-    );
-}
-
-function Stat({
-    label,
-    children,
-}: {
-    label: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <div className="bg-card px-5 py-4">
-            <dt className="text-muted-foreground text-xs">{label}</dt>
-            <dd className="mt-1 text-lg font-medium tabular-nums">
-                {children}
-            </dd>
-        </div>
     );
 }

@@ -6,19 +6,29 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 type Api = ReturnType<typeof useApi>;
 
+/** The last data for each page, so going back to one shows it at once. */
+const loaded = new Map<string, unknown>();
+
+/** Call after deleting something, so no page shows it from memory. */
+export const forgetLoaded = () => loaded.clear();
+
 /**
- * Loads data for a page once the user is known, and again when `key` or the
- * organization changes or the tab is reopened. Old data stays on screen while
- * new data loads. `refreshMs` repeats this, but only while the tab is visible.
+ * Loads data for a page once the user is known, and again when `key`, the user
+ * or the organization changes, or the tab is reopened. Remembered or previous
+ * data stays on screen meanwhile. `key` must name the data being loaded.
+ * `refreshMs` repeats this, but only while the tab is visible.
  */
 export function useLoad<T>(
+    key: string,
     load: (api: Api) => Promise<T>,
-    { key = "", refreshMs = 0 } = {},
+    { refreshMs = 0 } = {},
 ) {
-    const { isLoaded, orgId } = useAuth();
+    const { isLoaded, userId, orgId } = useAuth();
     const api = useApi();
+    const owner = `${userId} ${orgId}`;
+    const memoryKey = `${owner} ${key}`;
     const [state, setState] = useState<{
-        orgId?: string | null;
+        owner?: string;
         data?: T;
         error?: string;
     }>({});
@@ -33,16 +43,18 @@ export function useLoad<T>(
         const request = ++lastRequest.current;
         try {
             const data = await latestLoad.current(api);
-            if (request === lastRequest.current) setState({ orgId, data });
+            if (request !== lastRequest.current) return;
+            loaded.set(memoryKey, data);
+            setState({ owner, data });
         } catch (error) {
             if (request !== lastRequest.current) return;
             setState((previous) => ({
-                orgId,
-                data: previous.orgId === orgId ? previous.data : undefined,
+                owner,
+                data: previous.owner === owner ? previous.data : undefined,
                 error: errorMessage(error),
             }));
         }
-    }, [api, orgId]);
+    }, [api, owner, memoryKey]);
 
     useEffect(() => {
         if (!isLoaded) return;
@@ -58,8 +70,12 @@ export function useLoad<T>(
             document.removeEventListener("visibilitychange", reloadIfVisible);
             clearInterval(timer);
         };
-    }, [isLoaded, reload, key, refreshMs]);
+    }, [isLoaded, reload, refreshMs]);
 
-    const current = state.orgId === orgId ? state : {};
-    return { data: current.data, error: current.error, reload };
+    const current = state.owner === owner ? state : {};
+    return {
+        data: (loaded.get(memoryKey) as T | undefined) ?? current.data,
+        error: current.error,
+        reload,
+    };
 }

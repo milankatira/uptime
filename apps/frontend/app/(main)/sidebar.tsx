@@ -18,15 +18,30 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-const LINKS = [
-    { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    { label: "Incidents", href: "/incidents", icon: CircleAlert },
-    { label: "Heartbeats", href: "/heartbeats", icon: HeartPulse },
-    { label: "Status pages", href: "/status-page", icon: Radio },
-    { label: "Maintenance", href: "/maintenance", icon: Wrench },
-    { label: "Integrations", href: "/integrations-api", icon: Plug },
-    { label: "Team", href: "/team-members", icon: Users },
-    { label: "Settings", href: "/settings", icon: Settings },
+const GROUPS = [
+    {
+        label: "Monitoring",
+        links: [
+            { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+            { label: "Incidents", href: "/incidents", icon: CircleAlert },
+            { label: "Heartbeats", href: "/heartbeats", icon: HeartPulse },
+            { label: "Maintenance", href: "/maintenance", icon: Wrench },
+        ],
+    },
+    {
+        label: "Sharing",
+        links: [
+            { label: "Status pages", href: "/status-page", icon: Radio },
+            { label: "Integrations", href: "/integrations-api", icon: Plug },
+        ],
+    },
+    {
+        label: "Workspace",
+        links: [
+            { label: "Team", href: "/team-members", icon: Users },
+            { label: "Settings", href: "/settings", icon: Settings },
+        ],
+    },
 ];
 
 /** Navigation beside the page, or in a menu on phones. */
@@ -54,7 +69,7 @@ export function Sidebar() {
                 id="navigation"
                 onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
                 className={cn(
-                    "bg-background fixed inset-x-0 top-14 bottom-0 z-20 flex-col justify-between gap-8 overflow-y-auto p-4 md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:border-r",
+                    "bg-background md:bg-secondary/50 fixed inset-x-0 top-14 bottom-0 z-20 flex-col justify-between gap-8 overflow-y-auto p-4 md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:border-r",
                     open ? "flex" : "hidden",
                 )}
             >
@@ -73,26 +88,38 @@ export function Sidebar() {
                             }}
                         />
                     </div>
-                    <nav aria-label="Main" className="space-y-0.5">
-                        {LINKS.map(({ label, href, icon: Icon }) => {
-                            const active = pathname.startsWith(href);
-                            return (
-                                <Link
-                                    key={href}
-                                    href={href}
-                                    aria-current={active ? "page" : undefined}
-                                    onClick={() => setOpen(false)}
-                                    className={cn(
-                                        "text-muted-foreground hover:bg-accent hover:text-foreground flex h-11 items-center gap-3 rounded-md px-3 text-sm transition-colors md:h-9",
-                                        active &&
-                                            "bg-accent text-foreground font-medium",
-                                    )}
-                                >
-                                    <Icon className="size-4 shrink-0" />
-                                    {label}
-                                </Link>
-                            );
-                        })}
+                    <nav aria-label="Main" className="space-y-5">
+                        {GROUPS.map((group) => (
+                            <div key={group.label} className="space-y-0.5">
+                                <p className="text-muted-foreground mb-1.5 px-3 text-xs">
+                                    {group.label}
+                                </p>
+                                {group.links.map(
+                                    ({ label, href, icon: Icon }) => {
+                                        const active =
+                                            pathname.startsWith(href);
+                                        return (
+                                            <Link
+                                                key={href}
+                                                href={href}
+                                                aria-current={
+                                                    active ? "page" : undefined
+                                                }
+                                                onClick={() => setOpen(false)}
+                                                className={cn(
+                                                    "text-muted-foreground hover:bg-accent hover:text-foreground flex h-11 items-center gap-3 rounded-md px-3 text-sm transition-colors md:h-9",
+                                                    active &&
+                                                        "bg-accent text-foreground font-medium",
+                                                )}
+                                            >
+                                                <Icon className="size-4 shrink-0" />
+                                                {label}
+                                            </Link>
+                                        );
+                                    },
+                                )}
+                            </div>
+                        ))}
                     </nav>
                 </div>
                 <div className="px-2 pb-2">

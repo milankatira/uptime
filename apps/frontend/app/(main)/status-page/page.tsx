@@ -3,8 +3,9 @@ import { Empty, LoadError, LoadingRows, Page, Panel } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { useLoad } from "@/hooks/useLoad";
 import { formatPercent, shortUrl } from "@/lib/format";
-import { ExternalLink } from "lucide-react";
+import { Copy, ExternalLink } from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
 
 interface Website {
     id: string;
@@ -14,7 +15,7 @@ interface Website {
 }
 
 export default function StatusPagesPage() {
-    const { data, error, reload } = useLoad((api) =>
+    const { data, error, reload } = useLoad("websites", (api) =>
         api.get<{ websites: Website[] }>("/websites"),
     );
     return (
@@ -39,15 +40,43 @@ export default function StatusPagesPage() {
                                         : "Not checked yet"}
                                 </p>
                             </div>
-                            <Button variant="outline" size="sm" asChild>
-                                <Link
-                                    href={`/status-page/${website.id}`}
-                                    target="_blank"
-                                    aria-label={`Open the status page for ${shortUrl(website.url)}`}
+                            <div className="flex shrink-0 gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    aria-label={`Copy the status page link for ${shortUrl(website.url)}`}
+                                    onClick={() =>
+                                        navigator.clipboard
+                                            .writeText(
+                                                `${location.origin}/status-page/${website.id}`,
+                                            )
+                                            .then(
+                                                () =>
+                                                    toast.success(
+                                                        "Link copied",
+                                                    ),
+                                                () =>
+                                                    toast.error(
+                                                        "Couldn't copy the link",
+                                                    ),
+                                            )
+                                    }
                                 >
-                                    Open <ExternalLink />
-                                </Link>
-                            </Button>
+                                    <Copy />
+                                    <span className="hidden sm:inline">
+                                        Copy link
+                                    </span>
+                                </Button>
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link
+                                        href={`/status-page/${website.id}`}
+                                        target="_blank"
+                                        aria-label={`Open the status page for ${shortUrl(website.url)}`}
+                                    >
+                                        Open <ExternalLink />
+                                    </Link>
+                                </Button>
+                            </div>
                         </li>
                     ))}
                 </Panel>

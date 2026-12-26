@@ -1,39 +1,37 @@
 "use client";
-import { Empty, LoadError, LoadingRows, Page, Panel } from "@/components/page";
+import { Empty, LoadError, LoadingRows, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Segmented } from "@/components/ui/segmented";
 import { useLoad } from "@/hooks/useLoad";
-import { formatSeconds, timeAgo } from "@/lib/format";
 import { Plus } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useState } from "react";
-import { IncidentStatus, type IncidentState } from "./incident-status";
+import { IncidentList, incidentTitle, isOpen, type Incident } from "./incident";
 
 const ReportDialog = dynamic(() => import("./report-dialog"));
 
-interface Incident {
-    id: string;
-    status: IncidentState;
-    errorText: string;
-    cause: string;
-    date: string;
-    /** Seconds, or 0 until it is resolved. */
-    duration: number;
-}
+const FILTERS = [
+    { value: "all", label: "All" },
+    { value: "open", label: "Open" },
+    { value: "resolved", label: "Resolved" },
+] as const;
 
 export default function IncidentsPage() {
-    const { data, error, reload } = useLoad((api) =>
+    const { data, error, reload } = useLoad("incidents", (api) =>
         api.get<{ incidents: Incident[] }>("/incidents"),
     );
     const [search, setSearch] = useState("");
+    const [filter, setFilter] = useState<"all" | "open" | "resolved">("all");
     const [reporting, setReporting] = useState(false);
 
     const incidents = data?.incidents;
-    const found = incidents?.filter((incident) =>
-        `${incident.errorText} ${incident.cause} ${incident.status}`
-            .toLowerCase()
-            .includes(search.trim().toLowerCase()),
+    const found = incidents?.filter(
+        (incident) =>
+            (filter === "all" || (filter === "open") === isOpen(incident)) &&
+            `${incidentTitle(incident)} ${incident.cause}`
+                .toLowerCase()
+                .includes(search.trim().toLowerCase()),
     );
 
     return (
@@ -59,45 +57,39 @@ export default function IncidentsPage() {
                 </Empty>
             ) : (
                 <>
-                    <Input
-                        type="search"
-                        aria-label="Search incidents"
-                        placeholder="Search incidents"
-                        className="mb-4 sm:max-w-xs"
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                    />
+                    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <Segmented
+                            label="Show"
+                            options={FILTERS}
+                            value={filter}
+                            onChange={setFilter}
+                        />
+                        <Input
+                            type="search"
+                            aria-label="Search incidents"
+                            placeholder="Search incidents"
+                            className="sm:max-w-xs"
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                        />
+                    </div>
                     {found?.length ? (
-                        <Panel as="ul">
-                            {found.map((incident) => (
-                                <li
-                                    key={incident.id}
-                                    className="hover:bg-accent/40 relative flex flex-col gap-2 px-5 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-6"
-                                >
-                                    <div className="min-w-0">
-                                        <Link
-                                            href={`/incidents/${incident.id}`}
-                                            className="line-clamp-2 font-medium break-words after:absolute after:inset-0"
-                                        >
-                                            {incident.errorText}
-                                        </Link>
-                                        <p className="text-muted-foreground mt-1 text-xs">
-                                            Started {timeAgo(incident.date)}
-                                            {incident.duration > 0 &&
-                                                `, lasted ${formatSeconds(incident.duration)}`}
-                                        </p>
-                                    </div>
-                                    <div className="text-sm">
-                                        <IncidentStatus
-                                            status={incident.status}
-                                        />
-                                    </div>
-                                </li>
-                            ))}
-                        </Panel>
+                        <IncidentList incidents={found} />
                     ) : (
-                        <Empty title="No matches">
-                            No incidents match “{search.trim()}”.
+                        <Empty
+                            title={
+                                search.trim()
+                                    ? "No matches"
+                                    : filter === "open"
+                                      ? "Nothing open"
+                                      : "Nothing resolved yet"
+                            }
+                        >
+                            {search.trim()
+                                ? `No incidents match “${search.trim()}”.`
+                                : filter === "open"
+                                  ? "Every incident has been resolved."
+                                  : "Incidents move here once they close."}
                         </Empty>
                     )}
                 </>

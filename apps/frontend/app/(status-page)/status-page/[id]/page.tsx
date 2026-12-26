@@ -18,6 +18,7 @@ const BARS = 10;
 export default function StatusPage() {
     const websiteId = String(useParams().id);
     const { data, error, reload } = useLoad(
+        `status ${websiteId}`,
         async (api) => ({
             ...(await api.get<WebsiteStatus>("/website/status", {
                 websiteId,
@@ -25,7 +26,7 @@ export default function StatusPage() {
             })),
             loadedAt: new Date(),
         }),
-        { key: websiteId, refreshMs: 50_000 },
+        { refreshMs: 50_000 },
     );
     const latest = data?.averagedTicks.at(0);
 

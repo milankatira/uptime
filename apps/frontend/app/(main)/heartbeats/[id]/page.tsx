@@ -1,5 +1,11 @@
 "use client";
-import { LoadError, LoadingRows, Page, Panel, Section } from "@/components/page";
+import {
+    LoadError,
+    LoadingRows,
+    Page,
+    Panel,
+    Section,
+} from "@/components/page";
 import { HistoryBars } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { API_BACKEND_URL } from "@/config";
@@ -24,7 +30,11 @@ interface Heartbeat {
     gracePeriod: number;
     status: HeartbeatState;
     /** Newest first. */
-    HeartbeatRecord: { id: string; status: HeartbeatState; timestamp: string }[];
+    HeartbeatRecord: {
+        id: string;
+        status: HeartbeatState;
+        timestamp: string;
+    }[];
 }
 
 const SHOWN_REPORTS = 40;
@@ -33,8 +43,9 @@ export default function HeartbeatPage() {
     const id = String(useParams().id);
     const api = useApi();
     const { data, error, reload } = useLoad(
+        `heartbeat ${id}`,
         (api) => api.get<Heartbeat>(`/heartbeat-details/${id}`),
-        { key: id, refreshMs: 60_000 },
+        { refreshMs: 60_000 },
     );
     const [sending, setSending] = useState(false);
 
@@ -80,9 +91,7 @@ fi`;
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
                     <HeartbeatStatus status={data.status} />
                     <span>Runs {formatEvery(data.interval)}</span>
-                    <span>
-                        Allowed delay {formatSeconds(data.gracePeriod)}
-                    </span>
+                    <span>Allowed delay {formatSeconds(data.gracePeriod)}</span>
                 </div>
             }
             actions={

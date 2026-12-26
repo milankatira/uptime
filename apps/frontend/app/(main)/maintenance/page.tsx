@@ -27,7 +27,7 @@ const TIME_SLOTS = Array.from({ length: 12 }, (_, index) => {
 
 export default function MaintenancePage() {
     const api = useApi();
-    const { data, error, reload } = useLoad((api) =>
+    const { data, error, reload } = useLoad("maintenance", (api) =>
         api.get<{ windows: MaintenanceWindow[] }>("/maintenance-windows"),
     );
     const [adding, setAdding] = useState(false);

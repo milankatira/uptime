@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 /** The frame every signed-in page shares. */
@@ -18,7 +18,7 @@ export function Page({
     children: React.ReactNode;
 }) {
     return (
-        <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-8 sm:py-12">
+        <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-8 sm:py-10">
             {back && (
                 <Link
                     href={back.href}
@@ -86,7 +86,7 @@ export function Panel({
     return (
         <Element
             className={cn(
-                "bg-card rounded-lg border",
+                "bg-card rounded-xl border shadow-xs",
                 Element === "ul" && "divide-y",
                 className,
             )}
@@ -95,10 +95,82 @@ export function Panel({
     );
 }
 
+/** A list row that opens a page. Children sit on the right. */
+export function Row({
+    href,
+    title,
+    meta,
+    children,
+}: {
+    href: string;
+    title: string;
+    meta: React.ReactNode;
+    children?: React.ReactNode;
+}) {
+    return (
+        <li className="group hover:bg-accent/40 focus-within:bg-accent/40 relative flex items-center gap-4 px-5 py-4 transition-colors first:rounded-t-xl last:rounded-b-xl sm:gap-6">
+            <div className="min-w-0 flex-1">
+                <Link
+                    href={href}
+                    className="line-clamp-2 font-medium break-words after:absolute sm:line-clamp-1 after:inset-0"
+                >
+                    {title}
+                </Link>
+                <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
+                    {meta}
+                </div>
+            </div>
+            {children}
+            <ChevronRight className="text-muted-foreground/60 group-hover:text-foreground -mr-1 size-4 shrink-0 transition-[color,translate] group-hover:translate-x-0.5" />
+        </li>
+    );
+}
+
+/** A strip of headline numbers. Use an even number of `Stat`s. */
+export function Stats({ children }: { children: React.ReactNode }) {
+    return (
+        <Panel
+            as="dl"
+            className="bg-border grid grid-cols-2 gap-px overflow-hidden sm:grid-cols-4"
+        >
+            {children}
+        </Panel>
+    );
+}
+
+export function Stat({
+    label,
+    children,
+    note,
+}: {
+    label: string;
+    children: React.ReactNode;
+    note?: string;
+}) {
+    return (
+        <div className="bg-card px-5 py-4">
+            <dt className="text-muted-foreground text-xs">{label}</dt>
+            <dd className="mt-1.5 text-xl font-medium tracking-tight tabular-nums">
+                {children}
+                {note && (
+                    <span className="text-muted-foreground ml-1.5 text-sm font-normal tracking-normal">
+                        {note}
+                    </span>
+                )}
+            </dd>
+        </div>
+    );
+}
+
 /** Placeholder rows that are the same height as a loaded list. */
 export function LoadingRows({ rows = 3 }: { rows?: number }) {
     return (
-        <Panel role="status" aria-label="Loading" className="divide-y">
+        <Panel
+            role="status"
+            aria-label="Loading"
+            // Quick loads finish before this shows, so pages do not flicker.
+            className="animate-in fade-in fill-mode-backwards divide-y delay-200"
+        >
             {Array.from({ length: rows }, (_, index) => (
                 <div key={index} className="flex h-[73px] items-center px-5">
                     <div className="w-full animate-pulse space-y-2">

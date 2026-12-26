@@ -16,7 +16,7 @@ export default function ReportDialog({
     onReported: () => Promise<void>;
 }) {
     const api = useApi();
-    const { data } = useLoad((api) =>
+    const { data } = useLoad("websites", (api) =>
         api.get<{ websites: { id: string; url: string }[] }>("/websites"),
     );
     return (

@@ -1,8 +1,15 @@
 "use client";
-import { Empty, LoadError, LoadingRows, Page, Panel } from "@/components/page";
+import {
+    Empty,
+    LoadError,
+    LoadingRows,
+    Page,
+    Panel,
+    Row,
+} from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { useLoad } from "@/hooks/useLoad";
-import { formatDate, formatEvery } from "@/lib/format";
+import { formatEvery } from "@/lib/format";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { HeartbeatStatus, type HeartbeatState } from "./heartbeat-status";
@@ -12,7 +19,6 @@ interface Heartbeat {
     name: string;
     interval: number;
     status: HeartbeatState;
-    createdAt: string;
 }
 
 export default function HeartbeatsPage() {
@@ -20,7 +26,7 @@ export default function HeartbeatsPage() {
         data: heartbeats,
         error,
         reload,
-    } = useLoad((api) => api.get<Heartbeat[]>("/heartbeat"));
+    } = useLoad("heartbeats", (api) => api.get<Heartbeat[]>("/heartbeat"));
 
     const create = (
         <Button asChild>
@@ -37,28 +43,27 @@ export default function HeartbeatsPage() {
         >
             {heartbeats?.length ? (
                 <Panel as="ul">
-                    {heartbeats.map((heartbeat) => (
-                        <li
-                            key={heartbeat.id}
-                            className="hover:bg-accent/40 relative flex items-center justify-between gap-4 px-5 py-4 transition-colors"
-                        >
-                            <div className="min-w-0">
-                                <Link
-                                    href={`/heartbeats/${heartbeat.id}`}
-                                    className="block truncate font-medium after:absolute after:inset-0"
-                                >
-                                    {heartbeat.name}
-                                </Link>
-                                <p className="text-muted-foreground mt-1 text-xs">
-                                    Runs {formatEvery(heartbeat.interval)}, created{" "}
-                                    {formatDate(heartbeat.createdAt)}
-                                </p>
-                            </div>
-                            <div className="text-sm">
-                                <HeartbeatStatus status={heartbeat.status} />
-                            </div>
-                        </li>
-                    ))}
+                    {heartbeats
+                        .toSorted(
+                            (a, b) =>
+                                Number(a.status === "UP") -
+                                    Number(b.status === "UP") ||
+                                a.name.localeCompare(b.name),
+                        )
+                        .map((heartbeat) => (
+                            <Row
+                                key={heartbeat.id}
+                                href={`/heartbeats/${heartbeat.id}`}
+                                title={heartbeat.name}
+                                meta={`Runs ${formatEvery(heartbeat.interval)}`}
+                            >
+                                <span className="text-sm">
+                                    <HeartbeatStatus
+                                        status={heartbeat.status}
+                                    />
+                                </span>
+                            </Row>
+                        ))}
                 </Panel>
             ) : heartbeats ? (
                 <Empty title="No heartbeats yet" action={create}>
