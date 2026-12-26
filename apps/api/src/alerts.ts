@@ -6,7 +6,8 @@ interface Alert {
     title: string;
     /** Extra facts for the email, as label and value. */
     details: Record<string, string>;
-    incidentId: string;
+    /** What the email links to. Without it, the email links to the dashboard. */
+    incidentId?: string;
 }
 
 /**
@@ -128,14 +129,16 @@ function emailHtml({ title, details, incidentId }: Alert) {
                 `<tr><td style="padding:4px 16px 4px 0;color:#666">${escapeHtml(label)}</td><td style="padding:4px 0">${escapeHtml(value)}</td></tr>`,
         )
         .join("");
-    const link = `${process.env.FRONTEND_URL}/incidents/${incidentId}`;
+    const link =
+        process.env.FRONTEND_URL +
+        (incidentId ? `/incidents/${incidentId}` : "/dashboard");
     return `<!doctype html>
 <html lang="en">
 <body style="margin:0;padding:32px;background:#f6f6f6;font:15px/1.5 -apple-system,'Segoe UI',Roboto,sans-serif;color:#111">
 <div style="max-width:520px;margin:auto;padding:32px;background:#fff;border-radius:12px">
 <h1 style="margin:0 0 16px;font-size:19px">${escapeHtml(title)}</h1>
 <table style="border-collapse:collapse;font-size:14px">${rows}</table>
-<p style="margin:24px 0 0"><a href="${link}" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;border-radius:8px;text-decoration:none">View incident</a></p>
+<p style="margin:24px 0 0"><a href="${link}" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;border-radius:8px;text-decoration:none">${incidentId ? "View incident" : "Open Uptime"}</a></p>
 </div>
 </body>
 </html>`;
