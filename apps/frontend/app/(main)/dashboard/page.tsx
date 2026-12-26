@@ -332,7 +332,8 @@ function App() {
         try {
             await instance.post(`/api/v1/website`, {
                 url,
-                interval,
+                // The form uses minutes, the API seconds.
+                interval: interval && interval * 60,
             });
             await refreshWebsites();
             toast.success(`${url} is now being monitored`);

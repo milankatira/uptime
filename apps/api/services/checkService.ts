@@ -3,6 +3,7 @@ import { prismaClient } from "@repo/db/client";
 import { IncidentNotification } from "@repo/email/emails/IncidentNotification";
 import { IncidentResolvedNotification } from "@repo/email/emails/IncidentResolvedNotification";
 import { deleteWebsiteJob } from "../queues/websiteCheckQueue";
+import { assertPublicHost, publicLookup } from "../lib/publicAddress";
 import { alertUser, incidentEmailProps } from "./alertService";
 
 /** Failed checks in a row before we alert, so one network blip stays quiet. */
@@ -20,7 +21,11 @@ interface Site {
 /** Requests a URL without downloading its body. Returns null when it is up. */
 async function probe(url: string, timeoutMs: number): Promise<string | null> {
     try {
+        assertPublicHost(new URL(url).hostname);
         const response = await axios.get(url, {
+            lookup: publicLookup as any,
+            beforeRedirect: (options) => assertPublicHost(options.hostname),
+            proxy: false,
             // axios' own timeout does not cover every connection phase.
             signal: AbortSignal.timeout(timeoutMs),
             responseType: "stream",

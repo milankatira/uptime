@@ -13,7 +13,12 @@ export class WebsiteService {
     /**
      * Create a new website
      */
-    async createWebsite(userId: string, url: string, orgId?: string) {
+    async createWebsite(
+        userId: string,
+        url: string,
+        interval: number,
+        orgId?: string,
+    ) {
         const user = await prismaClient.user.findUnique({
             where: { externalId: userId },
         });
@@ -36,6 +41,7 @@ export class WebsiteService {
             data: {
                 userId: user.id,
                 url,
+                interval,
                 orgId,
             },
         });
