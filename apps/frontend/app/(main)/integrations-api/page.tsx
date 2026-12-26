@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import Image from "next/image";
 import React, { useEffect, useState } from "react";
-import { useAxiosInstance } from "@/lib/axiosInstance";
+import { useApi } from "@/lib/api";
 // Remove the import for @/action/connection.action
 import { Loader2, Mail, X } from "lucide-react";
 // import { useToast } from '@/hooks/use-toast';
@@ -34,7 +34,7 @@ export default function ConnectionsPage() {
     const [loading, setLoading] = useState<boolean>(false);
     const [newEmail, setNewEmail] = useState("");
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const instance = useAxiosInstance();
+    const api = useApi();
 
     useEffect(() => {
         fetchConnections();
@@ -49,8 +49,8 @@ export default function ConnectionsPage() {
     async function fetchConnections() {
         try {
             setLoading(true);
-            const res = await instance.get("/api/v1/connections");
-            const data = res.data;
+            const res = await api.get("/connections");
+            const data = res;
 
             if (Array.isArray(data)) {
                 const emailConnections = data
@@ -78,10 +78,10 @@ export default function ConnectionsPage() {
         }
 
         try {
-            const res = await instance.post("/api/v1/connections", {
+            const res = await api.post("/connections", {
                 email: newEmail,
             });
-            const result = res.data;
+            const result = res;
             setConnections((prev) => ({
                 ...prev,
                 emails: [
@@ -100,7 +100,7 @@ export default function ConnectionsPage() {
 
     const handleRemoveEmail = async (id: string) => {
         try {
-            await instance.delete("/api/v1/connections", { data: { id } });
+            await api.delete("/connections", { id });
             setConnections((prev) => ({
                 ...prev,
                 emails: prev.emails.filter((email) => email.id !== id),

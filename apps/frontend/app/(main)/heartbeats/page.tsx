@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAxiosInstance } from "@/lib/axiosInstance";
+import { useApi } from "@/lib/api";
 import { Search } from "lucide-react";
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
@@ -22,14 +22,14 @@ const HeartbeatsPage = () => {
     );
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
-    const instance = useAxiosInstance();
+    const api = useApi();
 
     useEffect(() => {
         const fetchHeartbeats = async () => {
             try {
-                const response = await instance.get("/api/v1/heartbeat");
-                setHeartbeats(response.data);
-                setFilteredHeartbeats(response.data);
+                const response = await api.get("/heartbeat");
+                setHeartbeats(response);
+                setFilteredHeartbeats(response);
             } catch (error) {
                 console.error("Failed to fetch heartbeats:", error);
             } finally {
@@ -38,7 +38,7 @@ const HeartbeatsPage = () => {
         };
 
         fetchHeartbeats();
-    }, [instance]);
+    }, [api]);
 
     useEffect(() => {
         const filtered = heartbeats.filter((heartbeat) =>

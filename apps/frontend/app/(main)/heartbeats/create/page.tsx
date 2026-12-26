@@ -10,8 +10,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { API_BACKEND_URL } from "@/config";
-import { useAxiosInstance } from "@/lib/axiosInstance";
+import { useApi } from "@/lib/api";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -42,7 +41,7 @@ const CreateHeartbeatPage = () => {
     const [metadata, setMetadata] = useState([{ key: "", value: "" }]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const instance = useAxiosInstance();
+    const api = useApi();
 
     const handleSubmit = async () => {
         if (!name || !intervalValue || !gracePeriodValue) {
@@ -52,7 +51,7 @@ const CreateHeartbeatPage = () => {
         try {
             setLoading(true);
             setError("");
-            await instance.post(`${API_BACKEND_URL}/api/v1/heartbeat`, {
+            await api.post("/heartbeat", {
                 name,
                 interval: intervalValue,
                 gracePeriod: gracePeriodValue,
@@ -67,9 +66,7 @@ const CreateHeartbeatPage = () => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } catch (err: any) {
             console.error(err);
-            setError(
-                err?.response?.data?.error || "Failed to create heartbeat.",
-            );
+            setError(err?.message || "Failed to create heartbeat.");
         } finally {
             setLoading(false);
         }

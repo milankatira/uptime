@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: uptime-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: apps/api
+    buildCommand: npm ci && npm run build
+    startCommand: node src/index.ts
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.24.0
+      - key: FRONTEND_URL
+        value: https://uptime.milankatira.com
+      - key: CLERK_AUTHORIZED_PARTIES
+        value: https://uptime.milankatira.com
+      - key: DATABASE_URL
+        sync: false
+      - key: CLERK_PEM_PUBLIC_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false

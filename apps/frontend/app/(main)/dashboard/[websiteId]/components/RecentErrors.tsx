@@ -15,7 +15,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { useAxiosInstance } from "@/lib/axiosInstance";
+import { useApi } from "@/lib/api";
 import { useParams } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle, Clock } from "lucide-react";
@@ -34,7 +34,7 @@ interface ErrorData {
  */
 export function RecentErrors() {
     const { websiteId } = useParams();
-    const instance = useAxiosInstance();
+    const api = useApi();
     const [errorData, setErrorData] = useState<ErrorData[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -42,13 +42,10 @@ export function RecentErrors() {
     useEffect(() => {
         const fetchErrorData = async () => {
             try {
-                const response = await instance.get(
-                    `/api/v1/website/error-graph`,
-                    {
-                        params: { websiteId },
-                    },
-                );
-                setErrorData(response.data);
+                const response = await api.get(`/website/error-graph`, {
+                    websiteId: String(websiteId),
+                });
+                setErrorData(response);
             } catch (err) {
                 console.error("Failed to fetch error data:", err);
                 setError("Failed to load error data");
@@ -58,7 +55,7 @@ export function RecentErrors() {
         };
 
         fetchErrorData();
-    }, [websiteId, instance]);
+    }, [websiteId, api]);
 
     const formatTimestamp = (isoString: string) => {
         const date = new Date(isoString);

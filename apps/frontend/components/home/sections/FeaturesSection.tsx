@@ -1,6 +1,7 @@
+"use client";
 import { MagicCard } from "@/components/magicui/magic-card";
 import { TracingBeam } from "@/components/ui/TracingBeam";
-import { motion } from "framer-motion";
+import { m } from "motion/react";
 import {
     AlertTriangle,
     Bell,
@@ -101,7 +102,7 @@ const FeaturesSection = () => {
 
             <div className="container mx-auto px-4">
                 <div className="mx-auto mb-16 max-w-3xl text-center">
-                    <motion.span
+                    <m.span
                         className="text-primary bg-primary/10 mb-3 inline-block rounded-full px-3 py-1 text-sm font-medium"
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
@@ -109,8 +110,8 @@ const FeaturesSection = () => {
                         transition={{ duration: 0.5 }}
                     >
                         Features
-                    </motion.span>
-                    <motion.h2
+                    </m.span>
+                    <m.h2
                         className="mb-4 text-3xl font-bold md:text-4xl"
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
@@ -118,8 +119,8 @@ const FeaturesSection = () => {
                         transition={{ duration: 0.5, delay: 0.1 }}
                     >
                         Everything You Need to Monitor Your Website
-                    </motion.h2>
-                    <motion.p
+                    </m.h2>
+                    <m.p
                         className="text-muted-foreground text-lg"
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
@@ -129,13 +130,13 @@ const FeaturesSection = () => {
                         Our comprehensive monitoring platform provides all the
                         tools you need to ensure your website is performing
                         optimally.
-                    </motion.p>
+                    </m.p>
                 </div>
 
                 <TracingBeam className="w-full">
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                         {features.map((feature, index) => (
-                            <motion.div
+                            <m.div
                                 key={index}
                                 initial={{ opacity: 0, y: 20 }}
                                 whileInView={{ opacity: 1, y: 0 }}
@@ -163,7 +164,7 @@ const FeaturesSection = () => {
                                         </p>
                                     </div>
                                 </MagicCard>
-                            </motion.div>
+                            </m.div>
                         ))}
                     </div>
                 </TracingBeam>

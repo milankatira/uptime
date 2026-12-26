@@ -1,11 +1,12 @@
+"use client";
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/ui/mode-toggle";
 import { cn } from "@/lib/utils";
 import { Menu, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
-import { motion } from "framer-motion";
+import { Show, SignInButton, UserButton } from "@clerk/nextjs";
+import { m } from "motion/react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 
@@ -35,7 +36,7 @@ const Navbar = () => {
         : "rgba(0,0,0,0)";
 
     return (
-        <motion.header
+        <m.header
             initial={{ y: -24, opacity: 0, maxWidth: 1280 }}
             animate={{
                 y: scrolled ? 8 : 0,
@@ -108,18 +109,18 @@ const Navbar = () => {
                 <div className="hidden items-center gap-4 md:flex">
                     <ModeToggle />
 
-                    <SignedIn>
+                    <Show when="signed-in">
                         <Button variant="ghost" asChild>
                             <Link href="/dashboard">Dashboard</Link>
                         </Button>
-                        <UserButton afterSignOutUrl="/" />
-                    </SignedIn>
-                    <SignedOut>
+                        <UserButton />
+                    </Show>
+                    <Show when="signed-out">
                         <SignInButton>
                             <Button variant="outline">Sign In</Button>
                         </SignInButton>
                         <Button>Start Free Trial</Button>
-                    </SignedOut>
+                    </Show>
                 </div>
 
                 <div className="flex items-center gap-4 md:hidden">
@@ -173,21 +174,21 @@ const Navbar = () => {
                     </nav>
 
                     <div className="border-border flex flex-col gap-2 border-t pt-4">
-                        <SignedIn>
-                            <UserButton afterSignOutUrl="/" />
-                        </SignedIn>
-                        <SignedOut>
+                        <Show when="signed-in">
+                            <UserButton />
+                        </Show>
+                        <Show when="signed-out">
                             <SignInButton>
                                 <Button variant="outline" className="w-full">
                                     Sign In
                                 </Button>
                             </SignInButton>
                             <Button className="w-full">Start Free Trial</Button>
-                        </SignedOut>
+                        </Show>
                     </div>
                 </div>
             )}
-        </motion.header>
+        </m.header>
     );
 };
 

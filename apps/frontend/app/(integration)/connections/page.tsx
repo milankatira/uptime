@@ -1,19 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { toast } from "sonner";
-import { useAxiosInstance } from "@/lib/axiosInstance";
+import { useApi } from "@/lib/api";
 
 type Props = {
-    searchParams?: { [key: string]: string | undefined };
+    searchParams: Promise<{ [key: string]: string | undefined }>;
 };
 
 const Page = (props: Props) => {
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(true);
-    const instance = useAxiosInstance();
+    const api = useApi();
 
     const {
         app_id = "",
@@ -29,7 +29,7 @@ const Page = (props: Props) => {
         webhook_url = "",
         guild_name = "",
         guild_id,
-    } = props.searchParams || {};
+    } = use(props.searchParams);
 
     useEffect(() => {
         const connectAccounts = async () => {
@@ -43,7 +43,7 @@ const Page = (props: Props) => {
                     team_id ||
                     team_name
                 ) {
-                    await instance.post("/api/v1/connections/slack", {
+                    await api.post("/connections/slack", {
                         appId: app_id,
                         authedUserId: authed_user_id,
                         authedUserToken: authed_user_token,
@@ -62,7 +62,7 @@ const Page = (props: Props) => {
                     guild_name ||
                     guild_id
                 ) {
-                    await instance.post("/api/v1/connections/discord", {
+                    await api.post("/connections/discord", {
                         channelId: channel_id,
                         webhookId: webhook_id,
                         webhookName: webhook_name,

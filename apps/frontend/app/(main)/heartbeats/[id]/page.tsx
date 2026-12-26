@@ -10,7 +10,7 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { API_BACKEND_URL } from "@/config";
-import { useAxiosInstance } from "@/lib/axiosInstance";
+import { useApi } from "@/lib/api";
 import { ArrowLeftCircle, Copy, Send } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -35,7 +35,7 @@ interface HeartbeatDetails {
 const HeartbeatDetailPage = () => {
     const params = useParams();
     const id = params?.id as string;
-    const instance = useAxiosInstance();
+    const api = useApi();
     const [dateRange, setDateRange] = useState<{ from: string; to: string }>({
         from: "2025-05-10",
         to: "2025-05-13",
@@ -80,7 +80,7 @@ const HeartbeatDetailPage = () => {
 
     const handleSendTestAlert = async () => {
         try {
-            await instance.post(`/api/v1/test-incident/${id}`);
+            await api.post(`/test-incident/${id}`);
             toast.info("Test alert sent", {
                 description:
                     "A test alert has been sent to your configured channels",
@@ -88,8 +88,7 @@ const HeartbeatDetailPage = () => {
         } catch (error) {
             toast.error("Failed to send test alert", {
                 description:
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    (error as any)?.response?.data?.message || "Unknown error",
+                    error instanceof Error ? error.message : "Unknown error",
             });
         }
     };
@@ -103,12 +102,10 @@ const HeartbeatDetailPage = () => {
     useEffect(() => {
         const fetchHeartbeatDetails = async () => {
             try {
-                const response = await instance.get(
-                    `${API_BACKEND_URL}/api/v1/heartbeat-details/${id}`,
-                );
+                const response = await api.get(`/heartbeat-details/${id}`);
                 if (!response)
                     throw new Error("Failed to fetch heartbeat details");
-                setHeartbeatDetails(response.data);
+                setHeartbeatDetails(response);
             } catch (error) {
                 toast.error("Failed to fetch heartbeat details", {
                     description:
@@ -121,7 +118,7 @@ const HeartbeatDetailPage = () => {
             }
         };
         fetchHeartbeatDetails();
-    }, [id, instance]);
+    }, [id, api]);
 
     if (loading) {
         return (

@@ -1,0 +1,248 @@
+import axios from "axios";
+import { alertUser } from "./alerts.ts";
+import { db } from "./db.ts";
+import type { Prisma, Website } from "./generated/client.ts";
+import { assertPublicHost, publicLookup } from "./publicAddress.ts";
+
+/*
+ * Checks websites from inside the API process. Sites, results and failure
+ * streaks live in memory, and results reach Postgres in batches. That lets a
+ * scale-to-zero database such as Neon sleep, which its free plan depends on.
+ */
+
+const POLL_MS = 1000;
+const SYNC_MS = (Number(process.env.SYNC_MINUTES) || 30) * 60_000;
+const RETENTION_MS =
+    (Number(process.env.TICK_RETENTION_DAYS) || 30) * 86_400_000;
+const MAX_TIMEOUT_MS = 30_000;
+const MAX_CONCURRENT = 50;
+/** Failed checks in a row before we alert, so one network blip stays quiet. */
+const FAILURES_BEFORE_ALERT = 2;
+const DOWN = "WEBSITE_DOWN";
+
+interface Monitored {
+    site: Website;
+    lastCheck: number;
+    checking: boolean;
+    failures: number;
+    /** Whether the site has an open incident. */
+    down: boolean;
+}
+
+const monitored = new Map<string, Monitored>();
+let pendingTicks: Prisma.WebsiteTickCreateManyInput[] = [];
+
+/** Starts monitoring a site, or applies changes to it. */
+export function monitorSite(site: Website, down = false) {
+    const existing = monitored.get(site.id);
+    if (existing) {
+        existing.site = site;
+        return;
+    }
+    monitored.set(site.id, {
+        site,
+        lastCheck: 0,
+        checking: false,
+        failures: 0,
+        down,
+    });
+}
+
+export function stopMonitoring(siteId: string) {
+    monitored.delete(siteId);
+}
+
+/** Saves waiting results. Call before reading ticks so readers see them all. */
+export async function flushTicks() {
+    if (!pendingTicks.length) return;
+    const batch = pendingTicks;
+    pendingTicks = [];
+    try {
+        await db.websiteTick.createMany({ data: batch });
+    } catch (error) {
+        pendingTicks = batch.concat(pendingTicks);
+        throw error;
+    }
+}
+
+export async function startMonitoring() {
+    const poll = setInterval(runDueChecks, POLL_MS);
+    const sync = setInterval(() => syncWithDatabase(), SYNC_MS);
+    // The database may still be waking up, so keep trying.
+    while (!(await syncWithDatabase())) {
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+    }
+    return () => {
+        clearInterval(poll);
+        clearInterval(sync);
+    };
+}
+
+/** Does all routine database work in one go, so it can sleep until the next. */
+async function syncWithDatabase() {
+    try {
+        const known = [...monitored.keys()];
+        const sites = await db.website.findMany({
+            where: { disabled: false },
+            include: {
+                Incident: {
+                    where: openDowntime,
+                    select: { id: true },
+                    take: 1,
+                },
+            },
+        });
+        const active = new Set(sites.map((site) => site.id));
+        for (const id of known) if (!active.has(id)) stopMonitoring(id);
+        for (const { Incident, ...site } of sites) {
+            monitorSite(site, Incident.length > 0);
+        }
+
+        await flushTicks();
+        await db.websiteTick.deleteMany({
+            where: { createdAt: { lt: new Date(Date.now() - RETENTION_MS) } },
+        });
+        console.log(`Monitoring ${sites.length} websites`);
+        return true;
+    } catch (error) {
+        console.error("Database sync failed:", error);
+        return false;
+    }
+}
+
+function runDueChecks() {
+    const entries = [...monitored.values()];
+    let running = entries.filter((entry) => entry.checking).length;
+
+    for (const entry of entries) {
+        if (running >= MAX_CONCURRENT) return;
+        // Half a poll of slack keeps checks from drifting later each time.
+        const dueAt =
+            entry.lastCheck + entry.site.interval * 1000 - POLL_MS / 2;
+        if (entry.checking || Date.now() < dueAt) continue;
+
+        running++;
+        entry.checking = true;
+        entry.lastCheck = Date.now();
+        check(entry)
+            .catch((error) =>
+                console.error(`Check failed for ${entry.site.url}:`, error),
+            )
+            .finally(() => (entry.checking = false));
+    }
+}
+
+async function check(entry: Monitored) {
+    const { site } = entry;
+    const start = Date.now();
+    const failure = await probe(
+        site.url,
+        Math.min(site.interval * 1000, MAX_TIMEOUT_MS),
+    );
+    pendingTicks.push({
+        websiteId: site.id,
+        status: failure ? "Bad" : "Good",
+        latency: Date.now() - start,
+        createdAt: new Date(),
+    });
+
+    if (!failure) {
+        entry.failures = 0;
+        if (entry.down) await closeIncidents(entry);
+    } else if (++entry.failures >= FAILURES_BEFORE_ALERT && !entry.down) {
+        await openIncident(entry, failure);
+    }
+}
+
+/** Requests a URL without downloading its body. Returns null when it is up. */
+async function probe(url: string, timeoutMs: number): Promise<string | null> {
+    try {
+        assertPublicHost(new URL(url).hostname);
+        const response = await axios.get(url, {
+            lookup: publicLookup as any,
+            beforeRedirect: (options) => assertPublicHost(options.hostname),
+            proxy: false,
+            // axios' own timeout does not cover every connection phase.
+            signal: AbortSignal.timeout(timeoutMs),
+            responseType: "stream",
+            validateStatus: () => true,
+        });
+        response.data.destroy();
+        return response.status >= 400 ? `HTTP ${response.status}` : null;
+    } catch (error: any) {
+        if (axios.isCancel(error)) return `No response in ${timeoutMs / 1000}s`;
+        return error?.message || "Request failed";
+    }
+}
+
+const openDowntime = {
+    errorCode: DOWN,
+    status: { not: "Resolved" },
+} satisfies Prisma.IncidentWhereInput;
+
+async function openIncident(entry: Monitored, cause: string) {
+    const { site } = entry;
+    const incident = await db.incident.create({
+        data: {
+            status: "Ongoing",
+            errorCode: DOWN,
+            errorText: `${site.url} is down: ${cause}`,
+            cause,
+            date: new Date(),
+            duration: 0,
+            userId: site.userId,
+            orgId: site.orgId,
+            websiteId: site.id,
+            Timeline: {
+                create: { type: "start", message: `Website down: ${cause}` },
+            },
+        },
+    });
+    entry.down = true;
+
+    await alertUser(site.userId, {
+        title: `🔴 ${site.url} is down`,
+        details: { Cause: cause, Started: incident.date.toUTCString() },
+        incidentId: incident.id,
+    });
+}
+
+async function closeIncidents(entry: Monitored) {
+    const { site } = entry;
+    const closed = await resolveIncidents({
+        websiteId: site.id,
+        ...openDowntime,
+    });
+    entry.down = false;
+
+    for (const incident of closed) {
+        await alertUser(site.userId, {
+            title: `🟢 ${site.url} is back up`,
+            details: {
+                Cause: incident.cause ?? "Unknown",
+                Started: incident.date.toUTCString(),
+                Resolved: incident.updatedAt.toUTCString(),
+            },
+            incidentId: incident.id,
+        });
+    }
+}
+
+/** Resolves every matching incident and returns them. */
+export async function resolveIncidents(where: Prisma.IncidentWhereInput) {
+    const open = await db.incident.findMany({ where });
+    return Promise.all(
+        open.map(({ id, date }) =>
+            db.incident.update({
+                where: { id },
+                data: {
+                    status: "Resolved",
+                    duration: Math.round((Date.now() - date.getTime()) / 1000),
+                    Timeline: {
+                        create: { type: "resolved", message: "Back up" },
+                    },
+                },
+            }),
+        ),
+    );
+}

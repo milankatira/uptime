@@ -12,7 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useAxiosInstance } from "@/lib/axiosInstance";
+import { useApi } from "@/lib/api";
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -54,17 +54,17 @@ export function ReportIncidentModal({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [websites, setWebsites] = useState<Website[]>([]);
     const [loadingWebsites, setLoadingWebsites] = useState(false);
-    const instance = useAxiosInstance();
+    const api = useApi();
 
     useEffect(() => {
         if (isOpen) {
             const fetchWebsites = async () => {
                 setLoadingWebsites(true);
                 try {
-                    const response = await instance.get<{
+                    const response = await api.get<{
                         websites: Website[];
-                    }>("/api/v1/websites");
-                    setWebsites(response.data.websites || []);
+                    }>("/websites");
+                    setWebsites(response.websites || []);
                 } catch (error) {
                     console.error("Failed to fetch websites:", error);
                     toast.error("Failed to load websites.");
@@ -80,7 +80,7 @@ export function ReportIncidentModal({
             setWebsiteId(undefined);
             setWebsites([]);
         }
-    }, [isOpen, instance]);
+    }, [isOpen, api]);
     const handleSubmit = async () => {
         if (!title.trim() || !errorText.trim()) {
             toast.error("Title and Error Details are required.");
@@ -89,7 +89,7 @@ export function ReportIncidentModal({
 
         setIsSubmitting(true);
         try {
-            await instance.post("/api/v1/incident", {
+            await api.post("/incident", {
                 title,
                 errorText,
                 websiteId,

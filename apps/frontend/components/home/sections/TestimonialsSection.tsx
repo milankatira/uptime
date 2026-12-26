@@ -1,5 +1,6 @@
+"use client";
 import { InfiniteMovingCards } from "@/components/ui/InfiniteMovingCards";
-import { motion } from "framer-motion";
+import { m } from "motion/react";
 
 const testimonials = [
     {
@@ -48,7 +49,7 @@ const TestimonialsSection = () => {
 
             <div className="container mx-auto px-4">
                 <div className="mx-auto mb-16 max-w-3xl text-center">
-                    <motion.span
+                    <m.span
                         className="text-primary bg-primary/10 mb-3 inline-block rounded-full px-3 py-1 text-sm font-medium"
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
@@ -56,8 +57,8 @@ const TestimonialsSection = () => {
                         transition={{ duration: 0.5 }}
                     >
                         Testimonials
-                    </motion.span>
-                    <motion.h2
+                    </m.span>
+                    <m.h2
                         className="mb-4 text-3xl font-bold md:text-4xl"
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
@@ -65,8 +66,8 @@ const TestimonialsSection = () => {
                         transition={{ duration: 0.5, delay: 0.1 }}
                     >
                         Trusted by thousands of websites worldwide
-                    </motion.h2>
-                    <motion.p
+                    </m.h2>
+                    <m.p
                         className="text-muted-foreground text-lg"
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
@@ -75,10 +76,10 @@ const TestimonialsSection = () => {
                     >
                         See what our customers have to say about their
                         experience with Uptime.com
-                    </motion.p>
+                    </m.p>
                 </div>
 
-                <motion.div
+                <m.div
                     initial={{ opacity: 0 }}
                     whileInView={{ opacity: 1 }}
                     viewport={{ once: true }}
@@ -91,9 +92,9 @@ const TestimonialsSection = () => {
                         pauseOnHover={true}
                         className="py-4"
                     />
-                </motion.div>
+                </m.div>
 
-                <motion.div
+                <m.div
                     initial={{ opacity: 0 }}
                     whileInView={{ opacity: 1 }}
                     viewport={{ once: true }}
@@ -107,7 +108,7 @@ const TestimonialsSection = () => {
                         pauseOnHover={true}
                         className="py-4"
                     />
-                </motion.div>
+                </m.div>
             </div>
         </section>
     );

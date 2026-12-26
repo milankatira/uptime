@@ -1,5 +1,5 @@
 "use client";
-import { useAxiosInstance } from "@/lib/axiosInstance";
+import { useApi } from "@/lib/api";
 import { useParams } from "next/navigation";
 import React, { useEffect, useState, useMemo } from "react";
 import {
@@ -43,8 +43,17 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { ResponseTimeChart } from "./components/ResponseTimeChart";
+import dynamic from "next/dynamic";
 import { RecentErrors } from "./components/RecentErrors";
+
+// The chart library is large, so load it after the page is visible.
+const ResponseTimeChart = dynamic(
+    () =>
+        import("./components/ResponseTimeChart").then(
+            (module) => module.ResponseTimeChart,
+        ),
+    { ssr: false, loading: () => <div className="mb-5 h-[430px]" /> },
+);
 
 type UptimeStatus = "good" | "bad" | "unknown";
 type TimeRange = "30m" | "1w" | "1m";
@@ -281,7 +290,7 @@ function WebsiteDetailsLoadingShimmer() {
  */
 export default function WebsiteDetailsPage() {
     const { websiteId } = useParams();
-    const instance = useAxiosInstance();
+    const api = useApi();
     const [website, setWebsite] = useState<WebsiteDetails | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -295,13 +304,11 @@ export default function WebsiteDetailsPage() {
         if (!websiteId) return;
 
         try {
-            const response = await instance.get(`/api/v1/website/status`, {
-                params: {
-                    websiteId,
-                    duration: timeRange,
-                },
+            const response = await api.get(`/website/status`, {
+                websiteId: String(websiteId),
+                duration: timeRange,
             });
-            setWebsite(response.data);
+            setWebsite(response);
         } catch (err) {
             console.error("Failed to fetch website details:", err);
             setError("Failed to load website details.");
@@ -311,26 +318,20 @@ export default function WebsiteDetailsPage() {
     };
 
     useEffect(() => {
-        let timeoutId: NodeJS.Timeout;
-
         fetchWebsiteDetails();
 
         // Set up periodic refresh based on interval
         const refreshInterval = website?.interval
             ? website.interval * 1000
             : 60000;
-        // eslint-disable-next-line prefer-const
-        timeoutId = setTimeout(fetchWebsiteDetails, refreshInterval);
-
-        return () => {
-            if (timeoutId) clearTimeout(timeoutId);
-        };
-    }, [websiteId, instance, timeRange, website?.interval]);
+        const timer = setInterval(fetchWebsiteDetails, refreshInterval);
+        return () => clearInterval(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [websiteId, api, timeRange, website?.interval]);
 
     // Handle time range change
     const handleTimeRangeChange = (newRange: TimeRange) => {
         setTimeRange(newRange);
-        fetchWebsiteDetails();
     };
 
     const displayUrl = useMemo(() => {
@@ -410,7 +411,7 @@ export default function WebsiteDetailsPage() {
         if (!websiteId || !website) return;
 
         try {
-            await instance.put(`/api/v1/website/${websiteId}`, {
+            await api.put(`/website/${websiteId}`, {
                 url: editUrl,
                 interval: parseInt(editInterval.toString(), 10),
             });

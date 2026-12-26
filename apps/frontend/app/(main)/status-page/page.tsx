@@ -1,8 +1,10 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { useWebsites } from "@/hooks/useWebsites";
+import { useAuth } from "@clerk/nextjs";
 import { Eye } from "lucide-react";
-import React from "react";
+import React, { useEffect } from "react";
+import { toast } from "sonner";
 
 /**
  * Renders a table of websites with actions to view each site's status page.
@@ -10,7 +12,14 @@ import React from "react";
  * Displays each website's URL and ID, and provides a button to open its status page in a new browser tab. If no websites are available, shows a message indicating that no status pages are found.
  */
 function StatusPageList() {
-    const { websites } = useWebsites();
+    const { websites, refreshWebsites } = useWebsites();
+    const { isLoaded, orgId } = useAuth();
+
+    useEffect(() => {
+        if (!isLoaded) return;
+        refreshWebsites().catch(() => toast.error("Failed to load websites"));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isLoaded, orgId]);
 
     return (
         <div className="w-full bg-white px-4 py-8 sm:px-6 lg:px-8 dark:bg-gray-900">

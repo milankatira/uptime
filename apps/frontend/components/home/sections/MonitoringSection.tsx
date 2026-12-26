@@ -1,6 +1,7 @@
+"use client";
 import { Button } from "@/components/ui/button";
 import GradientText from "@/components/ui/GradientText";
-import { motion } from "framer-motion";
+import { m } from "motion/react";
 import {
     Activity,
     AlertCircle,
@@ -30,7 +31,7 @@ const MonitoringSection = () => {
             <div className="container mx-auto px-4">
                 {/* Uptime Monitoring */}
                 <div className="mx-auto mb-32 max-w-4xl">
-                    <motion.div
+                    <m.div
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
@@ -46,11 +47,11 @@ const MonitoringSection = () => {
                             {`We've perfected HTTP monitoring over the years to ensure you never get a false alert. Our advanced checks ensure accuracy.`}
                         </p>
                         <Button>Start Monitoring Now</Button>
-                    </motion.div>
+                    </m.div>
 
                     <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
                         {/* Code Terminal */}
-                        <motion.div
+                        <m.div
                             initial={{ opacity: 0, x: -20 }}
                             whileInView={{ opacity: 1, x: 0 }}
                             viewport={{ once: true }}
@@ -77,10 +78,10 @@ Content-Type: application/json
   }
 }`}</code>
                             </pre>
-                        </motion.div>
+                        </m.div>
 
                         {/* Status Panel */}
-                        <motion.div
+                        <m.div
                             initial={{ opacity: 0, x: 20 }}
                             whileInView={{ opacity: 1, x: 0 }}
                             viewport={{ once: true }}
@@ -106,13 +107,13 @@ Content-Type: application/json
                                     </div>
                                 ))}
                             </div>
-                        </motion.div>
+                        </m.div>
                     </div>
                 </div>
 
                 {/* Incident Management */}
                 <div className="mx-auto mb-32 max-w-4xl">
-                    <motion.div
+                    <m.div
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
@@ -128,11 +129,11 @@ Content-Type: application/json
                             Complete incident management platform with alerting,
                             on-call schedules, and incident response.
                         </p>
-                    </motion.div>
+                    </m.div>
 
                     <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
                         {/* Incidents Panel */}
-                        <motion.div
+                        <m.div
                             initial={{ opacity: 0, x: -20 }}
                             whileInView={{ opacity: 1, x: 0 }}
                             viewport={{ once: true }}
@@ -171,10 +172,10 @@ Content-Type: application/json
                                     </div>
                                 </div>
                             </div>
-                        </motion.div>
+                        </m.div>
 
                         {/* Smart Incident Management */}
-                        <motion.div
+                        <m.div
                             initial={{ opacity: 0, x: 20 }}
                             whileInView={{ opacity: 1, x: 0 }}
                             viewport={{ once: true }}
@@ -194,13 +195,13 @@ Content-Type: application/json
                                 </div>
                                 <Activity className="h-8 w-8 text-indigo-500" />
                             </div>
-                        </motion.div>
+                        </m.div>
                     </div>
                 </div>
 
                 {/* Integration Section */}
                 <div className="mx-auto max-w-4xl text-center">
-                    <motion.div
+                    <m.div
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
@@ -218,12 +219,14 @@ Content-Type: application/json
                                     className="flex flex-col items-center gap-4 rounded-xl border border-gray-800 bg-gray-900 p-6"
                                 >
                                     <item.icon className="h-8 w-8 text-indigo-500" />
-                                    <span className="text-indigo-500">{item.label}</span>
+                                    <span className="text-indigo-500">
+                                        {item.label}
+                                    </span>
                                 </div>
                             ))}
                         </div>
                         <Button>Start Monitoring Now</Button>
-                    </motion.div>
+                    </m.div>
                 </div>
             </div>
         </section>

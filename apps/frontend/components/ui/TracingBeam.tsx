@@ -1,6 +1,6 @@
 "use client";
 import { cn } from "@/lib/utils";
-import { motion, useScroll, useSpring, useTransform } from "motion/react";
+import { m, useScroll, useSpring, useTransform } from "motion/react";
 import React, { useEffect, useRef, useState } from "react";
 
 export const TracingBeam = ({
@@ -41,7 +41,7 @@ export const TracingBeam = ({
     );
 
     return (
-        <motion.div
+        <m.div
             ref={ref}
             className={cn(
                 "relative mx-auto h-full w-full max-w-4xl",
@@ -50,7 +50,7 @@ export const TracingBeam = ({
         >
             {/* Left Beam */}
             <div className="absolute top-3 -left-4 md:-left-20">
-                <motion.div
+                <m.div
                     transition={{
                         duration: 0.2,
                         delay: 0.5,
@@ -63,7 +63,7 @@ export const TracingBeam = ({
                     }}
                     className="border-netural-200 ml-[27px] flex h-4 w-4 items-center justify-center rounded-full border shadow-sm"
                 >
-                    <motion.div
+                    <m.div
                         transition={{
                             duration: 0.2,
                             delay: 0.5,
@@ -76,7 +76,7 @@ export const TracingBeam = ({
                         }}
                         className="h-2 w-2 rounded-full border border-neutral-300 bg-white"
                     />
-                </motion.div>
+                </m.div>
                 <svg
                     viewBox={`0 0 20 ${svgHeight}`}
                     width="20"
@@ -84,7 +84,7 @@ export const TracingBeam = ({
                     className="ml-4 block"
                     aria-hidden="true"
                 >
-                    <motion.path
+                    <m.path
                         d={`M 1 0V -36 l 18 24 V ${svgHeight * 0.8} l -18 24V ${svgHeight}`}
                         fill="none"
                         stroke="#9091A0"
@@ -92,8 +92,8 @@ export const TracingBeam = ({
                         transition={{
                             duration: 10,
                         }}
-                    ></motion.path>
-                    <motion.path
+                    ></m.path>
+                    <m.path
                         d={`M 1 0V -36 l 18 24 V ${svgHeight * 0.8} l -18 24V ${svgHeight}`}
                         fill="none"
                         stroke="url(#gradient)"
@@ -102,9 +102,9 @@ export const TracingBeam = ({
                         transition={{
                             duration: 10,
                         }}
-                    ></motion.path>
+                    ></m.path>
                     <defs>
-                        <motion.linearGradient
+                        <m.linearGradient
                             id="gradient"
                             gradientUnits="userSpaceOnUse"
                             x1="0"
@@ -120,14 +120,14 @@ export const TracingBeam = ({
                                 stopColor="#AE48FF"
                                 stopOpacity="0"
                             ></stop>
-                        </motion.linearGradient>
+                        </m.linearGradient>
                     </defs>
                 </svg>
             </div>
 
             {/* Right Beam (new) */}
             <div className="absolute top-3 -right-4 md:-right-20">
-                <motion.div
+                <m.div
                     transition={{
                         duration: 0.2,
                         delay: 0.5,
@@ -140,7 +140,7 @@ export const TracingBeam = ({
                     }}
                     className="border-netural-200 mr-[27px] flex h-4 w-4 items-center justify-center rounded-full border shadow-sm"
                 >
-                    <motion.div
+                    <m.div
                         transition={{
                             duration: 0.2,
                             delay: 0.5,
@@ -153,7 +153,7 @@ export const TracingBeam = ({
                         }}
                         className="h-2 w-2 rounded-full border border-neutral-300 bg-white"
                     />
-                </motion.div>
+                </m.div>
                 <svg
                     viewBox={`0 0 20 ${svgHeight}`}
                     width="20"
@@ -161,7 +161,7 @@ export const TracingBeam = ({
                     className="mr-4 block"
                     aria-hidden="true"
                 >
-                    <motion.path
+                    <m.path
                         d={`M 19 0V -36 l -18 24 V ${svgHeight * 0.8} l 18 24V ${svgHeight}`}
                         fill="none"
                         stroke="#9091A0"
@@ -169,8 +169,8 @@ export const TracingBeam = ({
                         transition={{
                             duration: 10,
                         }}
-                    ></motion.path>
-                    <motion.path
+                    ></m.path>
+                    <m.path
                         d={`M 19 0V -36 l -18 24 V ${svgHeight * 0.8} l 18 24V ${svgHeight}`}
                         fill="none"
                         stroke="url(#gradient)"
@@ -179,11 +179,11 @@ export const TracingBeam = ({
                         transition={{
                             duration: 10,
                         }}
-                    ></motion.path>
+                    ></m.path>
                 </svg>
             </div>
 
             <div ref={contentRef}>{children}</div>
-        </motion.div>
+        </m.div>
     );
 };

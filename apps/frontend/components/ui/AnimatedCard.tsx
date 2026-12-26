@@ -1,4 +1,5 @@
-import { HTMLMotionProps, motion } from "framer-motion";
+"use client";
+import { HTMLMotionProps, m } from "motion/react";
 import React from "react";
 
 type AnimatedCardProps = HTMLMotionProps<"div"> & {
@@ -21,7 +22,7 @@ export const AnimatedCard = ({
     translateY = 0,
     ...props
 }: AnimatedCardProps) => (
-    <motion.div
+    <m.div
         className={className}
         whileHover={{
             scale,
@@ -33,5 +34,5 @@ export const AnimatedCard = ({
         {...props}
     >
         {children}
-    </motion.div>
+    </m.div>
 );

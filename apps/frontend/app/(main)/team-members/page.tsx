@@ -11,7 +11,7 @@ import { useTheme } from "next-themes";
  * @returns The organization profile UI or a message prompting the user to join or create an organization.
  */
 export default function OrganizationProfilePage() {
-    const { theme } = useTheme();
+    const { resolvedTheme } = useTheme();
     const { orgId } = useAuth();
 
     return (
@@ -21,7 +21,7 @@ export default function OrganizationProfilePage() {
                     <OrganizationProfile
                         routing="hash"
                         appearance={{
-                            baseTheme: theme === "dark" ? dark : undefined,
+                            theme: resolvedTheme === "dark" ? dark : undefined,
                         }}
                     />
                 ) : (

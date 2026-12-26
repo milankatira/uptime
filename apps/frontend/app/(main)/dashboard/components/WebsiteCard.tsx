@@ -1,6 +1,4 @@
-import { API_BACKEND_URL } from "@/config";
-import { useAxiosInstance } from "@/lib/axiosInstance";
-import { useAuth } from "@clerk/nextjs";
+import { useApi } from "@/lib/api";
 import {
     AlertTriangle,
     BarChart4,
@@ -57,18 +55,17 @@ interface ProcessedWebsite {
  * Renders a card displaying a website's uptime status, last check time, and uptime percentage, with a button to delete the website entry.
  *
  * @param website - The website data to display.
- * @param onDelete - Callback invoked after a website is successfully deleted, receiving the website's ID.
+ * @param onDelete - Callback invoked after a website is successfully deleted.
  */
 export function WebsiteCard({
     website,
     onDelete,
 }: {
     website: ProcessedWebsite;
-    onDelete: (id: string) => void;
+    onDelete: () => void;
 }) {
-    const instance = useAxiosInstance();
+    const api = useApi();
     const [isDeleting, setIsDeleting] = useState(false);
-    const { getToken } = useAuth();
 
     const displayUrl = useMemo(() => {
         try {
@@ -107,16 +104,8 @@ export function WebsiteCard({
     const handleDelete = async (id: string) => {
         setIsDeleting(true);
         try {
-            const token = await getToken();
-            await instance.delete(`${API_BACKEND_URL}/api/v1/website`, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-                data: {
-                    websiteId: id,
-                },
-            });
-            onDelete(id);
+            await api.delete("/website", { websiteId: id });
+            onDelete();
             toast.success("Website deleted successfully");
 
             // eslint-disable-next-line @typescript-eslint/no-unused-vars

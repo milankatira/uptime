@@ -1,11 +1,12 @@
-export const API_BACKEND_URL = "https://api-uptime.milankatira.com";
+export const API_BACKEND_URL =
+    process.env.NEXT_PUBLIC_API_URL ?? "https://api-uptime.milankatira.com";
 
 import { Metadata } from "next";
 import { generateFavicon } from "@/lib/generate-favicon";
 
 const siteConfig = {
     name: "Uptime.com",
-    url: "https://uptime.com",
+    url: "https://uptime.milankatira.com",
     ogImage: "/images/og-image.png",
     description:
         "Professional website monitoring & performance tracking platform. Real-time uptime statistics, outage alerts, and performance metrics.",
@@ -73,10 +74,5 @@ export function constructMetadata({
                 follow: false,
             },
         }),
-        verification: {
-            google: "your-google-verification-code",
-            yandex: "your-yandex-verification-code",
-            yahoo: "your-yahoo-verification-code",
-        },
     };
 }

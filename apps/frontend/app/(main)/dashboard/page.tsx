@@ -2,16 +2,22 @@
 import { useWebsites } from "@/hooks/useWebsites";
 import { CreateOrganization, useAuth, useUser } from "@clerk/nextjs";
 import { Activity, AlertTriangle, Globe, Plus, XCircle } from "lucide-react";
+import dynamic from "next/dynamic";
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CreateWebsiteModal } from "./components/CreateWebsiteModal";
 import { WebsiteCard } from "./components/WebsiteCard"; // Import WebsiteCard from the new file
 
 import { Button } from "@/components/ui/button";
-import { useAxiosInstance } from "@/lib/axiosInstance";
+import { useApi } from "@/lib/api";
 
-import axios from "axios";
-import { API_BACKEND_URL } from "@/config";
+// Form and validation code is only needed once someone adds a website.
+const CreateWebsiteModal = dynamic(
+    () =>
+        import("./components/CreateWebsiteModal").then(
+            (module) => module.CreateWebsiteModal,
+        ),
+    { ssr: false },
+);
 
 type UptimeStatus = "good" | "bad" | "unknown";
 
@@ -210,12 +216,12 @@ function EmptyState({ onAddWebsite }: { onAddWebsite: () => void }) {
  */
 function App() {
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const { websites, refreshWebsites } = useWebsites();
-    const { getToken, orgId, isLoaded } = useAuth();
+    const { orgId, isLoaded } = useAuth();
     const { user } = useUser();
-    const instance = useAxiosInstance();
+    const api = useApi();
 
     const processedWebsites = useMemo(() => {
         return websites.map((website) => {
@@ -292,22 +298,21 @@ function App() {
     }, [websites]);
 
     React.useEffect(() => {
-        setLoading(true);
         if (!isLoaded) return;
+        setLoading(true);
         refreshWebsites()
             .then(() => setLoading(false))
             .catch(() => {
                 setError("Failed to fetch websites");
                 setLoading(false);
             });
-        // add orgid here
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [orgId]);
+    }, [isLoaded, orgId]);
 
     useEffect(() => {
         const syncUser = async () => {
             try {
-                await instance.post("/api/v1/user", {
+                await api.post("/user", {
                     email: user?.primaryEmailAddress?.emailAddress,
                     imageUrl: user?.imageUrl,
                 });
@@ -320,7 +325,7 @@ function App() {
             syncUser();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [user?.id]);
 
     const handleAddWebsite = async (url: string | null, interval?: number) => {
         if (url === null) {
@@ -330,15 +335,13 @@ function App() {
 
         setIsModalOpen(false);
         try {
-            await instance.post(`/api/v1/website`, {
+            await api.post(`/website`, {
                 url,
                 // The form uses minutes, the API seconds.
                 interval: interval && interval * 60,
             });
             await refreshWebsites();
             toast.success(`${url} is now being monitored`);
-
-            toast(`${url} is now being monitored`);
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
         } catch (err) {
             setError("Failed to add website");
@@ -396,31 +399,7 @@ function App() {
                                 <WebsiteCard
                                     key={website.id}
                                     website={website}
-                                    onDelete={async (id) => {
-                                        try {
-                                            const token = await getToken();
-                                            await axios.delete(
-                                                `${API_BACKEND_URL}/api/v1/website`,
-                                                {
-                                                    headers: {
-                                                        Authorization: `Bearer ${token}`,
-                                                    },
-                                                    data: {
-                                                        websiteId: id,
-                                                    },
-                                                },
-                                            );
-                                            await refreshWebsites();
-                                            toast.success(
-                                                "Website deleted successfully",
-                                            );
-                                            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                                        } catch (err) {
-                                            toast.error(
-                                                "Failed to delete website",
-                                            );
-                                        }
-                                    }}
+                                    onDelete={refreshWebsites}
                                 />
                             ))
                         ) : (
@@ -432,10 +411,9 @@ function App() {
                 )}
             </div>
 
-            <CreateWebsiteModal
-                isOpen={isModalOpen}
-                onClose={handleAddWebsite}
-            />
+            {isModalOpen && (
+                <CreateWebsiteModal isOpen onClose={handleAddWebsite} />
+            )}
         </div>
     );
 }

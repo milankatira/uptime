@@ -2,7 +2,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { useAxiosInstance } from "@/lib/axiosInstance";
+import { useApi } from "@/lib/api";
 import { BellOff, Maximize, Minimize } from "lucide-react";
 import { useParams } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
@@ -31,7 +31,7 @@ interface WebsiteDetails {
 function StatusPage() {
     const params = useParams();
     const id = params?.id as string;
-    const instance = useAxiosInstance();
+    const api = useApi();
     const [currentTime, setCurrentTime] = useState(new Date());
     const [countdown, setCountdown] = useState(50);
     const [loading, setLoading] = useState(true);
@@ -74,11 +74,11 @@ function StatusPage() {
             setLoading(true);
             setError("");
             try {
-                const res = await instance.get(
-                    `/api/v1/website/status?websiteId=${id}&duration=30m`,
+                const res = await api.get(
+                    `/website/status?websiteId=${id}&duration=30m`,
                 );
-                setWebsite(res.data);
-                setCountdown(res.data.interval);
+                setWebsite(res);
+                setCountdown(res.interval);
                 // eslint-disable-next-line @typescript-eslint/no-unused-vars
             } catch (err) {
                 setError("Failed to fetch website status");
@@ -90,7 +90,7 @@ function StatusPage() {
         fetchStatus();
         const interval = setInterval(fetchStatus, 50000);
         return () => clearInterval(interval);
-    }, [id, instance]);
+    }, [id, api]);
 
     useEffect(() => {
         const timer = setInterval(() => {
