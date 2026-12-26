@@ -1,57 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
 
-/**
- * Processes the Slack OAuth callback by exchanging an authorization code for access tokens and redirecting with credentials.
- *
- * Extracts the "code" query parameter from the incoming request. If present, exchanges it for Slack OAuth tokens and user/team information, then redirects the user to a local URL with these credentials as query parameters. Returns a 400 response if the code is missing, or a 500 response if an error occurs during the process.
- */
+/** Finishes connecting Slack and hands the bot token to /connections. */
 export async function GET(req: NextRequest) {
-    // Extract the code parameter from the query string
-    const code = req.nextUrl.searchParams.get("code");
+    const { origin, searchParams } = req.nextUrl;
+    const code = searchParams.get("code");
+    if (!code) return new NextResponse("Code not provided", { status: 400 });
 
-    // Check if the code parameter is missing
-    if (!code) {
-        return new NextResponse("Code not provided", { status: 400 });
+    const response = await fetch("https://slack.com/api/oauth.v2.access", {
+        method: "POST",
+        body: new URLSearchParams({
+            code,
+            client_id: process.env.SLACK_CLIENT_ID!,
+            client_secret: process.env.SLACK_CLIENT_SECRET!,
+            redirect_uri: process.env.SLACK_REDIRECT_URI!,
+        }),
+    });
+    const data = await response.json();
+    if (!data.ok) {
+        console.error("Slack OAuth failed:", data.error);
+        return new NextResponse("Could not connect Slack", { status: 502 });
     }
 
-    try {
-        // Make a POST request to Slack's OAuth endpoint to exchange the code for an access token
-        const response = await fetch("https://slack.com/api/oauth.v2.access", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded",
-            },
-            body: new URLSearchParams({
-                code,
-                client_id: process.env.SLACK_CLIENT_ID!,
-                client_secret: process.env.SLACK_CLIENT_SECRET!,
-                redirect_uri: process.env.SLACK_REDIRECT_URI!,
-            }),
-        });
-
-        const data = await response.json();
-
-        // Check if the response indicates a failure
-        if (!data.ok) {
-            throw new Error(data.error || "Slack OAuth failed");
-        }
-
-        if (!!data?.ok) {
-            const appId = data?.app_id;
-            const userId = data?.authed_user?.id;
-            const userToken = data?.authed_user?.access_token;
-            const accessToken = data?.access_token;
-            const botUserId = data?.bot_user_id;
-            const teamId = data?.team?.id;
-            const teamName = data?.team?.name;
-
-            // Handle the successful OAuth flow and redirect the user
-            return NextResponse.redirect(
-                `${req.nextUrl.origin}/connections?app_id=${appId}&authed_user_id=${userId}&authed_user_token=${userToken}&slack_access_token=${accessToken}&bot_user_id=${botUserId}&team_id=${teamId}&team_name=${teamName}`,
-            );
-        }
-    } catch (error) {
-        console.error(error);
-        return new NextResponse("Internal Server Error", { status: 500 });
-    }
+    const connections = new URL("/connections", origin);
+    connections.search = new URLSearchParams({
+        app_id: data.app_id,
+        authed_user_id: data.authed_user.id,
+        authed_user_token: data.authed_user.access_token ?? "",
+        slack_access_token: data.access_token,
+        bot_user_id: data.bot_user_id,
+        team_id: data.team.id,
+        team_name: data.team.name,
+    }).toString();
+    return NextResponse.redirect(connections);
 }

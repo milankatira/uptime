@@ -77,8 +77,10 @@ async function sendSlack(token: string, text: string) {
     const { ok, error, channels = [] } = (await list.json()) as any;
     if (!ok) throw new Error(`Slack: ${error}`);
 
-    for (const channel of channels) {
-        if (!channel.is_member) continue;
+    const joined = channels.filter((channel: any) => channel.is_member);
+    if (!joined.length) throw new Error("Slack: the bot is not in any channel");
+
+    for (const channel of joined) {
         const response = await post(
             "https://slack.com/api/chat.postMessage",
             { channel: channel.id, text },
