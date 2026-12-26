@@ -1,12 +1,4 @@
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import {
-    FacebookIcon,
-    InstagramIcon,
-    LinkedinIcon,
-    TwitterIcon,
-    YoutubeIcon,
-} from "lucide-react";
 import React from "react";
 
 const Footer = () => {
@@ -33,48 +25,6 @@ const Footer = () => {
                                 The complete website and application monitoring
                                 platform for businesses of all sizes.
                             </p>
-                            <div className="flex gap-4">
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="hover:text-primary"
-                                    aria-label="Facebook"
-                                >
-                                    <FacebookIcon className="h-5 w-5" />
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="hover:text-primary"
-                                    aria-label="Twitter"
-                                >
-                                    <TwitterIcon className="h-5 w-5" />
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="hover:text-primary"
-                                    aria-label="Instagram"
-                                >
-                                    <InstagramIcon className="h-5 w-5" />
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="hover:text-primary"
-                                    aria-label="LinkedIn"
-                                >
-                                    <LinkedinIcon className="h-5 w-5" />
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="hover:text-primary"
-                                    aria-label="YouTube"
-                                >
-                                    <YoutubeIcon className="h-5 w-5" />
-                                </Button>
-                            </div>
                         </div>
 
                         <div>

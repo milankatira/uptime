@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAxiosInstance } from "@/lib/axiosInstance";
+import { useApi } from "@/lib/api";
 import { MoreHorizontal, Search, ShieldAlert } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -45,15 +45,15 @@ function IncidentsSection() {
     const [searchQuery, setSearchQuery] = useState("");
     const [loading, setLoading] = useState(true);
     const [isReportModalOpen, setIsReportModalOpen] = useState(false);
-    const instance = useAxiosInstance();
+    const api = useApi();
 
     const fetchIncidents = async () => {
         setLoading(true);
         try {
-            const response = await instance.get<{ incidents: Incident[] }>(
-                "/api/v1/incidents",
+            const response = await api.get<{ incidents: Incident[] }>(
+                "/incidents",
             );
-            setIncidentsData(response.data.incidents || []);
+            setIncidentsData(response.incidents || []);
         } catch (error) {
             console.error("Failed to fetch incidents:", error);
             setIncidentsData([]);
@@ -65,7 +65,7 @@ function IncidentsSection() {
     useEffect(() => {
         fetchIncidents();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [instance]);
+    }, [api]);
 
     const formatDate = (dateString: string | number | Date) => {
         const date = new Date(dateString);

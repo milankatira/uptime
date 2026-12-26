@@ -1,41 +1,32 @@
 {
-    "name": "api",
-    "module": "index.ts",
+    "name": "uptime-api",
+    "private": true,
     "type": "module",
-    "scripts": {
-        "start": "concurrently \"bun run index.ts --watch\" \"bun run validator.ts --watch\"",
-        "start:api": "bun run index.ts",
-        "start:worker": "bun run validator.ts",
-        "dev": "concurrently \"bun run index.ts --watch\" \"bun run validator.ts --watch\"",
-        "lint": "eslint . --ext ts --report-unused-disable-directives --max-warnings 0",
-        "format": "prettier --write .",
-        "prettier-check": "prettier --check ."
+    "engines": {
+        "node": "24.x"
     },
-    "peerDependencies": {
-        "typescript": "^5.0.0"
+    "scripts": {
+        "dev": "node --env-file=.env --watch src/index.ts",
+        "start": "node src/index.ts",
+        "check-types": "tsc",
+        "db:push": "node --env-file=.env node_modules/prisma/build/index.js db push",
+        "build": "prisma generate"
     },
     "dependencies": {
-        "@clerk/backend": "^1.31.2",
-        "@prisma/client": "^6.7.0",
-        "@repo/db": "workspace:*",
-        "@repo/email": "workspace:*",
-        "@repo/shared": "workspace:*",
-        "@types/cors": "^2.8.17",
-        "@types/express": "^5.0.1",
-        "@types/jsonwebtoken": "^9.0.9",
-        "axios": "^1.9.0",
-        "bullmq": "^5.52.1",
-        "concurrently": "^9.1.2",
-        "cors": "^2.8.5",
-        "dotenv": "^16.5.0",
-        "express": "^5.1.0",
-        "firebase-admin": "^13.4.0",
-        "ioredis": "^5.6.1",
-        "jsonwebtoken": "^9.0.2",
-        "prisma": "^6.7.0"
+        "@clerk/backend": "^3.41.0",
+        "@prisma/adapter-pg": "^7.10.1",
+        "@prisma/client": "^7.10.1",
+        "axios": "^1.23.0",
+        "cors": "^2.8.6",
+        "express": "^5.3.0",
+        "nodemailer": "^11.4.0",
+        "prisma": "^7.10.1"
     },
     "devDependencies": {
-        "@types/bun": "^1.0.0",
-        "bun": "^1.2.15"
+        "@types/cors": "^2.8.19",
+        "@types/express": "^5.0.6",
+        "@types/node": "^24.19.5",
+        "@types/nodemailer": "^8.0.2",
+        "typescript": "5.9"
     }
 }

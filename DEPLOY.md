@@ -3,54 +3,56 @@
 | Part | Host |
 | --- | --- |
 | Frontend | Vercel (`apps/frontend`) |
-| API and worker | Northflank, two services from the same `Dockerfile` |
-| Redis | Northflank addon |
-| Postgres | Supabase |
+| API and uptime checks | Render, one free web service (`apps/api`) |
+| Postgres | Neon |
+| Alert emails | Resend |
+| Keeping Render awake | UptimeRobot |
 
-## 1. Postgres (Supabase)
+## 1. Database (Neon)
 
-Create a project and copy the **Session pooler** connection string. Create the tables from your machine:
+Create a project in Singapore and copy the **direct** connection string (the host without `-pooler`). Create the tables from your machine:
 
 ```sh
-cd packages/db
+cd apps/api
+npm install
+npm run build
 DATABASE_URL="postgresql://..." npx prisma db push
 ```
 
 If the database already has data, read any warning before accepting it.
 
-## 2. Northflank
+## 2. Email (Resend)
 
-Create a project, a Redis addon, and two services built from this repo's `/Dockerfile` (build context `/`):
+Verify `milankatira.com` and create an API key. Gmail SMTP does not work here, because Render's free plan blocks the SMTP ports.
 
-| Service | Command | Port |
-| --- | --- | --- |
-| `api` | image default (`bun run index.ts`) | 8080, public HTTP, health check `/health` |
-| `worker` | override with `bun run validator.ts` | none |
+## 3. API (Render)
 
-Run exactly one worker instance.
-
-Give both services the same environment variables:
+Choose **New > Blueprint** and pick this repo. `render.yaml` sets everything up and asks for:
 
 | Variable | Value |
 | --- | --- |
-| `DATABASE_URL` | Supabase session pooler string |
-| `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD` | From the Redis addon, with TLS off |
-| `CLERK_PEM_PUBLIC_KEY` | Clerk dashboard, JWKS public key |
-| `CLERK_AUTHORIZED_PARTIES` | `https://uptime.milankatira.com` |
-| `FRONTEND_URL`, `FRONTEND_BASE_URL` | `https://uptime.milankatira.com` |
+| `DATABASE_URL` | Neon direct connection string |
+| `CLERK_PEM_PUBLIC_KEY` | Clerk dashboard > API keys > JWKS public key |
 | `RESEND_API_KEY` | From Resend |
-| `RESEND_FROM_EMAIL` | An address on a domain verified in Resend |
-| `TICK_RETENTION_DAYS` | Optional, default `30` |
+| `RESEND_FROM_EMAIL` | An address on your verified domain |
 
-## 3. DNS
+Then add `api-uptime.milankatira.com` as a custom domain on the service. In Vercel DNS, point the existing `api-uptime` CNAME at the address Render gives you.
 
-Add `api-uptime.milankatira.com` as a custom domain on the `api` service. In Vercel DNS, replace the existing `api-uptime` CNAME (`ghs.googlehosted.com`) with the target Northflank gives you.
+## 4. Keep it awake (UptimeRobot)
 
-## 4. Frontend (Vercel)
+Render stops a free service after 15 minutes without a request, and checks stop with it. Add an HTTP monitor for `https://api-uptime.milankatira.com/health` every 5 minutes. One service running all month uses about 744 of Render's 750 free hours, so don't run a second free service in the same workspace.
 
-Deploy the API first, then merge this branch so Vercel deploys the matching dashboard. For real users, switch Clerk to a production instance and update its keys in Vercel and Northflank.
+## 5. Frontend (Vercel)
 
-## 5. Check it
+Keep the project's root directory as `apps/frontend`. Deploy the API first, then merge, so the live dashboard never points at a missing API. To connect Discord, add `https://uptime.milankatira.com/api/auth/callback/discord` as a redirect in the Discord app.
+
+## 6. Check it
 
 1. `curl https://api-uptime.milankatira.com/health` returns `{"status":"ok"}`.
 2. Add a website that returns an error. An alert should arrive after two failed checks, about two minutes.
+
+## Good to know
+
+- Neon's free plan includes 100 compute hours a month, and an always-awake database uses about 180. Check results therefore stay in memory and are saved every 30 minutes (`SYNC_MINUTES`), when someone opens the dashboard, and when Render stops the service. A crash can lose up to 30 minutes of history, but never an incident that was already recorded.
+- Leaving a dashboard open keeps the database awake.
+- Run only one copy of the API. Two would check every site twice.

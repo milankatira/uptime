@@ -1,86 +1,38 @@
-# Turborepo starter
+# Uptime
 
-This Turborepo starter is maintained by the Turborepo core team.
+Checks your websites, records their response times, and alerts you by email, Slack or Discord when one goes down.
 
-## Using this example
+| Folder | What it is |
+| --- | --- |
+| `apps/frontend` | Next.js dashboard, landing page and public status pages |
+| `apps/api` | Node.js API, which also runs the uptime checks |
 
-Run the following command:
+The two apps are independent. Each has its own `package.json`.
+
+## Run it locally
+
+You need Node 24 and a Postgres database.
 
 ```sh
-npx create-turbo@latest
+cd apps/api
+cp .env.example .env    # fill in the values
+npm install
+npm run build           # generates the database client
+npm run db:push         # creates the tables
+npm run dev             # http://localhost:8080
 ```
 
-## What's inside?
-
-This Turborepo includes the following packages/apps:
-
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-```
-cd my-turborepo
-pnpm build
+```sh
+cd apps/frontend
+npm install
+npm run dev             # http://localhost:3000
 ```
 
-### Develop
+The frontend needs these in `apps/frontend/.env.local`:
 
-To develop all apps and packages, run the following command:
-
-```
-cd my-turborepo
-pnpm dev
+```sh
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_..."
+NEXT_PUBLIC_API_URL="http://localhost:8080"
 ```
 
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-```
-cd my-turborepo
-npx turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-```
-npx turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.com/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.com/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.com/docs/reference/configuration)
-- [CLI Usage](https://turborepo.com/docs/reference/command-line-reference)
-
-# uptime-monitor
+To deploy, see [DEPLOY.md](DEPLOY.md).

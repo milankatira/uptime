@@ -25,8 +25,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { API_BACKEND_URL } from "@/config";
-import { useAxiosInstance } from "@/lib/axiosInstance";
+import { useApi } from "@/lib/api";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useEffect } from "react";
@@ -35,17 +34,17 @@ import { toast } from "sonner";
 
 const SettingsPage = () => {
     const { setTheme } = useTheme();
-    const instance = useAxiosInstance();
+    const api = useApi();
 
     const settingsForm = useForm();
 
     useEffect(() => {
         const fetchPreferences = async () => {
             try {
-                const response = await instance.get("/api/v1/preferences");
+                const response = await api.get("/preferences");
                 settingsForm.setValue(
                     "emailNotifications",
-                    response.data?.emailNotifications,
+                    response?.emailNotifications,
                 );
             } catch (error) {
                 console.error("Failed to fetch preferences:", error);
@@ -54,13 +53,13 @@ const SettingsPage = () => {
         };
 
         fetchPreferences();
-    }, [instance, settingsForm]);
+    }, [api, settingsForm]);
 
     const handleSettingsSubmit = async (data: {
         emailNotifications: boolean;
     }) => {
         try {
-            await instance.put(`${API_BACKEND_URL}/api/v1/preferences`, {
+            await api.put("/preferences", {
                 emailNotifications: data.emailNotifications,
             });
             toast.success("Notification settings updated successfully");

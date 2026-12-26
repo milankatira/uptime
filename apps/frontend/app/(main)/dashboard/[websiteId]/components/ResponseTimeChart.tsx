@@ -5,14 +5,10 @@ import {
     AreaChart,
     CartesianGrid,
     ResponsiveContainer,
+    Tooltip,
     XAxis,
     YAxis,
 } from "recharts";
-import {
-    ChartConfig,
-    ChartContainer,
-    ChartTooltip,
-} from "@/components/ui/chart";
 import {
     Card,
     CardContent,
@@ -34,14 +30,6 @@ interface ResponseTimeChartProps {
     averagedTicks: AveragedTick[];
     timeRange: TimeRange;
 }
-
-// Define chart configuration for latency
-const chartConfig = {
-    latency: {
-        label: "Latency (ms)",
-        color: "hsl(var(--chart-1))",
-    },
-} satisfies ChartConfig;
 
 /**
  * Renders an interactive area chart displaying website latency trends over time, with dynamic labels, titles, and descriptions based on the selected time range.
@@ -121,128 +109,119 @@ export function ResponseTimeChart({
             </CardHeader>
             <CardContent>
                 {chartData.length > 0 ? (
-                    <ChartContainer
-                        config={chartConfig}
-                        className="min-h-[300px] w-full"
-                    >
-                        <ResponsiveContainer width="100%" height={300}>
-                            <AreaChart
-                                data={chartData}
-                                margin={{
-                                    top: 10,
-                                    right: 30,
-                                    left: 0,
-                                    bottom: 0,
+                    <ResponsiveContainer width="100%" height={300}>
+                        <AreaChart
+                            data={chartData}
+                            margin={{
+                                top: 10,
+                                right: 30,
+                                left: 0,
+                                bottom: 0,
+                            }}
+                        >
+                            <CartesianGrid
+                                vertical={false}
+                                strokeDasharray="3 3"
+                                stroke="var(--border)"
+                            />
+                            <XAxis
+                                dataKey="time"
+                                tickFormatter={formatXAxis}
+                                tickLine={false}
+                                axisLine={false}
+                                tickMargin={10}
+                                minTickGap={timeRange === "30m" ? 20 : 50}
+                                tick={{
+                                    fill: "var(--muted-foreground)",
+                                    fontSize: 12,
                                 }}
-                            >
-                                <CartesianGrid
-                                    vertical={false}
-                                    strokeDasharray="3 3"
-                                    stroke="hsl(var(--border))"
-                                />
-                                <XAxis
-                                    dataKey="time"
-                                    tickFormatter={formatXAxis}
-                                    tickLine={false}
-                                    axisLine={false}
-                                    tickMargin={10}
-                                    minTickGap={timeRange === "30m" ? 20 : 50}
-                                    tick={{
-                                        fill: "hsl(var(--muted-foreground))",
-                                        fontSize: 12,
-                                    }}
-                                />
-                                <YAxis
-                                    dataKey="latency"
-                                    tickLine={false}
-                                    axisLine={false}
-                                    tickMargin={10}
-                                    tick={{
-                                        fill: "hsl(var(--muted-foreground))",
-                                        fontSize: 12,
-                                    }}
-                                    label={{
-                                        value: "Latency (ms)",
-                                        angle: -90,
-                                        position: "insideLeft",
-                                        style: {
-                                            textAnchor: "middle",
-                                            fill: "hsl(var(--muted-foreground))",
-                                        },
-                                        offset: -10,
-                                    }}
-                                />
-                                <ChartTooltip
-                                    cursor={{
-                                        stroke: "hsl(var(--border))",
-                                        strokeWidth: 1,
-                                    }}
-                                    content={({ active, payload }) => {
-                                        if (
-                                            active &&
-                                            payload &&
-                                            payload.length
-                                        ) {
-                                            const data = payload[0].payload;
-                                            const date = new Date(data.time);
-                                            const formattedDate =
-                                                date.toLocaleString([], {
-                                                    year: "numeric",
-                                                    month: "short",
-                                                    day: "numeric",
-                                                    hour: "2-digit",
-                                                    minute: "2-digit",
-                                                });
+                            />
+                            <YAxis
+                                dataKey="latency"
+                                tickLine={false}
+                                axisLine={false}
+                                tickMargin={10}
+                                tick={{
+                                    fill: "var(--muted-foreground)",
+                                    fontSize: 12,
+                                }}
+                                label={{
+                                    value: "Latency (ms)",
+                                    angle: -90,
+                                    position: "insideLeft",
+                                    style: {
+                                        textAnchor: "middle",
+                                        fill: "var(--muted-foreground)",
+                                    },
+                                    offset: -10,
+                                }}
+                            />
+                            <Tooltip
+                                cursor={{
+                                    stroke: "var(--border)",
+                                    strokeWidth: 1,
+                                }}
+                                content={({ active, payload }) => {
+                                    if (active && payload && payload.length) {
+                                        const data = payload[0].payload;
+                                        const date = new Date(data.time);
+                                        const formattedDate =
+                                            date.toLocaleString([], {
+                                                year: "numeric",
+                                                month: "short",
+                                                day: "numeric",
+                                                hour: "2-digit",
+                                                minute: "2-digit",
+                                            });
 
-                                            return (
-                                                <div className="bg-white dark:bg-gray-800 p-3 border rounded-lg shadow-lg">
-                                                    <p className="font-medium">
-                                                        {formattedDate}
-                                                    </p>
-                                                    <p className="text-sm">
-                                                        <span className="text-gray-500 dark:text-gray-400">
-                                                            Latency:{" "}
-                                                        </span>
-                                                        <span className="font-mono">
-                                                            {data.latency.toFixed(
-                                                                1,
-                                                            )}{" "}
-                                                            ms
-                                                        </span>
-                                                    </p>
-                                                    <p className="text-sm">
-                                                        <span className="text-gray-500 dark:text-gray-400">
-                                                            Status:{" "}
-                                                        </span>
-                                                        <span
-                                                            className={
-                                                                data.status ===
-                                                                "Good"
-                                                                    ? "text-emerald-600 dark:text-emerald-400"
-                                                                    : "text-rose-600 dark:text-rose-400"
-                                                            }
-                                                        >
-                                                            {data.status}
-                                                        </span>
-                                                    </p>
-                                                </div>
-                                            );
-                                        }
-                                        return null;
-                                    }}
-                                />
-                                <Area
-                                    dataKey="latency"
-                                    type="monotone"
-                                    fill="hsl(var(--chart-1))"
-                                    fillOpacity={0.2}
-                                    stroke="hsl(var(--chart-1))"
-                                    strokeWidth={2}
-                                    isAnimationActive={false}
-                                />
-                            </AreaChart>
-                        </ResponsiveContainer>
-                    </ChartContainer>
+                                        return (
+                                            <div className="bg-white dark:bg-gray-800 p-3 border rounded-lg shadow-lg">
+                                                <p className="font-medium">
+                                                    {formattedDate}
+                                                </p>
+                                                <p className="text-sm">
+                                                    <span className="text-gray-500 dark:text-gray-400">
+                                                        Latency:{" "}
+                                                    </span>
+                                                    <span className="font-mono">
+                                                        {data.latency.toFixed(
+                                                            1,
+                                                        )}{" "}
+                                                        ms
+                                                    </span>
+                                                </p>
+                                                <p className="text-sm">
+                                                    <span className="text-gray-500 dark:text-gray-400">
+                                                        Status:{" "}
+                                                    </span>
+                                                    <span
+                                                        className={
+                                                            data.status ===
+                                                            "Good"
+                                                                ? "text-emerald-600 dark:text-emerald-400"
+                                                                : "text-rose-600 dark:text-rose-400"
+                                                        }
+                                                    >
+                                                        {data.status}
+                                                    </span>
+                                                </p>
+                                            </div>
+                                        );
+                                    }
+                                    return null;
+                                }}
+                            />
+                            <Area
+                                dataKey="latency"
+                                type="monotone"
+                                fill="hsl(var(--chart-1))"
+                                fillOpacity={0.2}
+                                stroke="hsl(var(--chart-1))"
+                                strokeWidth={2}
+                                isAnimationActive={false}
+                            />
+                        </AreaChart>
+                    </ResponsiveContainer>
                 ) : (
                     <div className="min-h-[300px] flex items-center justify-center text-gray-500 dark:text-gray-400">
                         No latency data available

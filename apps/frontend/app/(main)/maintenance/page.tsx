@@ -7,8 +7,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { API_BACKEND_URL } from "@/config";
-import { useAxiosInstance } from "@/lib/axiosInstance";
+import { useApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { CalendarIcon, Clock } from "lucide-react";
@@ -32,14 +31,13 @@ function MaintenanceWindow() {
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
-    const instance = useAxiosInstance();
+    const api = useApi();
 
     // Fetch maintenance windows
     useEffect(() => {
         setLoading(true);
-        instance
-            .get(`${API_BACKEND_URL}/api/v1/maintenance-windows`)
-            .then((res) => setWindows(res.data.windows || []))
+        api.get("/maintenance-windows")
+            .then((res) => setWindows(res.windows || []))
             .catch(() => setWindows([]))
             .finally(() => setLoading(false));
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -65,14 +63,11 @@ function MaintenanceWindow() {
         e.preventDefault();
         setSubmitting(true);
         try {
-            await instance.post(
-                `${API_BACKEND_URL}/api/v1/maintenance-window`,
-                {
-                    date: date?.toISOString(),
-                    timeSlot: selectedTimeSlot,
-                    repeat: repeat || null,
-                },
-            );
+            await api.post("/maintenance-window", {
+                date: date?.toISOString(),
+                timeSlot: selectedTimeSlot,
+                repeat: repeat || null,
+            });
             setShowDialog(false);
             setDate(undefined);
             setSelectedTimeSlot(null);

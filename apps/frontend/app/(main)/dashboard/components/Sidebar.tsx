@@ -1,149 +1,117 @@
 "use client";
-import { Sidebar, SidebarBody, SidebarLink } from "@/components/ui/sidebar";
-import { useNotifications } from "@/hooks/useNotifications";
 import { cn } from "@/lib/utils";
 import { OrganizationSwitcher, UserButton } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
-import { IconAlertCircle, IconApi, IconHeartbeat } from "@tabler/icons-react";
 import {
+    CircleAlert,
+    HeartPulse,
     LayoutDashboard,
+    Menu,
+    Plug,
     Radio,
     Settings,
     ShieldCheck,
     Users,
+    X,
 } from "lucide-react";
-import { motion } from "motion/react";
 import { useTheme } from "next-themes";
-import React, { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
 
-/**
- * Renders a dashboard layout with a sidebar containing navigation links, organization controls, and user actions.
- *
- * @param children - The main content to display alongside the sidebar.
- */
-export function SidebarDemo({ children }: { children: React.ReactNode }) {
-    const links = [
-        {
-            label: "Dashboard",
-            href: "/dashboard",
-            icon: (
-                <LayoutDashboard className="h-5 w-5 shrink-0 text-neutral-700 dark:text-neutral-200" />
-            ),
-        },
-        {
-            label: "Incidents",
-            href: "/incidents",
-            icon: (
-                <IconAlertCircle className="h-5 w-5 shrink-0 text-neutral-700 dark:text-neutral-200" />
-            ),
-        },
-        {
-            label: "Status Page",
-            href: "/status-page",
-            icon: (
-                <Radio className="h-5 w-5 shrink-0 text-neutral-700 dark:text-neutral-200" />
-            ),
-        },
-        {
-            label: "Team Members",
-            href: "/team-members",
-            icon: (
-                <Users className="h-5 w-5 shrink-0 text-neutral-700 dark:text-neutral-200" />
-            ),
-        },
-        {
-            label: "Integrations & API",
-            href: "/integrations-api",
-            icon: (
-                <IconApi className="h-5 w-5 shrink-0 text-neutral-700 dark:text-neutral-200" />
-            ),
-        },
-        {
-            label: "Heartbeats",
-            href: "/heartbeats",
-            icon: (
-                <IconHeartbeat className="h-5 w-5 shrink-0 text-neutral-700 dark:text-neutral-200" />
-            ),
-        },
-        {
-            label: "Settings",
-            href: "/settings",
-            icon: (
-                <Settings className="h-5 w-5 shrink-0 text-neutral-700 dark:text-neutral-200" />
-            ),
-        },
-    ];
+const LINKS = [
+    { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+    { label: "Incidents", href: "/incidents", icon: CircleAlert },
+    { label: "Status Page", href: "/status-page", icon: Radio },
+    { label: "Team Members", href: "/team-members", icon: Users },
+    { label: "Integrations & API", href: "/integrations-api", icon: Plug },
+    { label: "Heartbeats", href: "/heartbeats", icon: HeartPulse },
+    { label: "Settings", href: "/settings", icon: Settings },
+];
+
+/** The signed-in layout: navigation beside the page, or in a menu on phones. */
+export function Sidebar({ children }: { children: React.ReactNode }) {
     const [open, setOpen] = useState(false);
+    const pathname = usePathname();
+    const { resolvedTheme } = useTheme();
+    const theme = resolvedTheme === "dark" ? dark : undefined;
 
-    const { theme } = useTheme();
-
-    useNotifications();
     return (
-        <div
-            className={cn(
-                "bg-accent mx-auto flex w-screen flex-1 flex-col overflow-hidden rounded-md border border-neutral-200 md:flex-row dark:border-neutral-700",
-                "h-screen",
-            )}
-        >
-            <Sidebar open={open} setOpen={setOpen} animate={false}>
-                <SidebarBody className="justify-between gap-10">
-                    <div className="flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
-                        <>
-                            <Logo />
-                        </>
-                        <div className="mt-8 flex flex-col gap-2">
-                            <OrganizationSwitcher
-                                appearance={{
-                                    baseTheme:
-                                        theme === "dark" ? dark : undefined,
-                                    elements: {
-                                        rootBox: "w-full",
-                                        organizationSwitcherTrigger:
-                                            "w-full justify-between",
-                                    },
-                                }}
-                            />
-                            {links.map((link, idx) => (
-                                <SidebarLink key={idx} link={link} />
-                            ))}
-                        </div>
-                    </div>
+        <div className="bg-accent flex h-screen w-full flex-col overflow-hidden md:flex-row">
+            <header className="flex items-center justify-between bg-white px-4 py-2 md:hidden dark:bg-gray-900">
+                <Logo />
+                <button
+                    type="button"
+                    className="p-2"
+                    aria-label={open ? "Close menu" : "Open menu"}
+                    aria-expanded={open}
+                    onClick={() => setOpen(!open)}
+                >
+                    {open ? <X /> : <Menu />}
+                </button>
+            </header>
 
-                    <UserButton
+            <aside
+                className={cn(
+                    "w-full shrink-0 flex-col justify-between gap-10 overflow-y-auto border-r bg-white p-4 md:flex md:w-[300px] dark:bg-gray-900",
+                    open ? "flex flex-1" : "hidden",
+                )}
+            >
+                <div>
+                    <div className="mb-8 hidden md:block">
+                        <Logo />
+                    </div>
+                    <OrganizationSwitcher
                         appearance={{
-                            baseTheme: theme === "dark" ? dark : undefined,
+                            theme,
+                            elements: {
+                                rootBox: "w-full",
+                                organizationSwitcherTrigger:
+                                    "w-full justify-between",
+                            },
                         }}
                     />
-                </SidebarBody>
-            </Sidebar>
-            {children}
+                    <nav className="mt-2 flex flex-col gap-1">
+                        {LINKS.map(({ label, href, icon: Icon }) => {
+                            const active = pathname.startsWith(href);
+                            return (
+                                <Link
+                                    key={href}
+                                    href={href}
+                                    aria-current={active ? "page" : undefined}
+                                    onClick={() => setOpen(false)}
+                                    className={cn(
+                                        "hover:bg-accent flex items-center gap-2 rounded-md px-2 py-2 text-sm text-neutral-700 transition-colors dark:text-neutral-200",
+                                        active && "bg-accent font-medium",
+                                    )}
+                                >
+                                    <Icon className="size-5 shrink-0" />
+                                    {label}
+                                </Link>
+                            );
+                        })}
+                    </nav>
+                </div>
+                <UserButton appearance={{ theme }} />
+            </aside>
+
+            <main
+                className={cn(
+                    "min-w-0 flex-1 overflow-y-auto",
+                    open && "hidden md:block",
+                )}
+            >
+                {children}
+            </main>
         </div>
     );
 }
-export const Logo = () => {
+
+function Logo() {
     return (
-        <a
-            href="#"
-            className="relative z-20 flex items-center space-x-2 py-1 text-sm font-normal text-black"
-        >
+        <Link href="/dashboard" className="flex items-center gap-2 text-sm">
             <ShieldCheck className="text-primary" />
-            <motion.span
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="font-medium whitespace-pre text-black dark:text-white"
-            >
-                Uptime
-            </motion.span>
-        </a>
+            <span className="font-medium">Uptime</span>
+        </Link>
     );
-};
-export const LogoIcon = () => {
-    return (
-        <a
-            href="#"
-            className="relative z-20 flex items-center space-x-2 py-1 text-sm font-normal text-black"
-        >
-            <div className="h-5 w-6 shrink-0 rounded-tl-lg rounded-tr-sm rounded-br-lg rounded-bl-sm bg-black dark:bg-white" />
-        </a>
-    );
-};
+}

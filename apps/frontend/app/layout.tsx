@@ -1,42 +1,30 @@
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
-import { ClerkProvider } from "@clerk/nextjs";
-import type { Metadata } from "next";
-import "./globals.css";
-import { ProgressBarWrapper } from "@/components/progress-bar";
 import { constructMetadata } from "@/config";
+import { ClerkProvider } from "@clerk/nextjs";
+import "./globals.css";
 
-export const metadata: Metadata = constructMetadata({
+export const metadata = constructMetadata({
     title: "Uptime - Website Monitoring Platform",
     description:
         "Real-time website monitoring with uptime statistics, performance metrics, and instant outage alerts.",
 });
 
-/**
- * Root layout component that sets up global providers and UI elements for the application.
- *
- * Wraps all pages with authentication, theme management, toast notifications, and a progress bar.
- *
- * @param children - The page content to render within the layout.
- */
 export default function RootLayout({
     children,
-}: Readonly<{
+}: {
     children: React.ReactNode;
-}>) {
+}) {
     return (
-        <html lang="en">
-            <ClerkProvider>
-                <body>
-                    <Toaster />
+        <html lang="en" suppressHydrationWarning>
+            <body>
+                <ClerkProvider>
                     <ThemeProvider defaultTheme="dark" attribute="class">
-                        <ProgressBarWrapper />
-                        {/* eslint-disable-next-line @typescript-eslint/ban-ts-comment */}
-                        {/* @ts-ignore */}
+                        <Toaster />
                         {children}
                     </ThemeProvider>
-                </body>
-            </ClerkProvider>
+                </ClerkProvider>
+            </body>
         </html>
     );
 }

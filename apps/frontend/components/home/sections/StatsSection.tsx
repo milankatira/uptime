@@ -1,6 +1,7 @@
+"use client";
 import { MagicCard } from "@/components/magicui/magic-card";
 import { AnimatedNumbers } from "@/components/ui/AnimatedNumbers";
-import { motion } from "framer-motion";
+import { m } from "motion/react";
 import { BellRing, CheckCircle, Clock, Globe } from "lucide-react";
 import React from "react";
 
@@ -49,7 +50,7 @@ const StatsSection = () => {
                             description: "Trusted by businesses worldwide",
                         },
                     ].map((stat, index) => (
-                        <motion.div
+                        <m.div
                             key={index}
                             initial={{ opacity: 0, y: 20 }}
                             whileInView={{ opacity: 1, y: 0 }}
@@ -84,7 +85,7 @@ const StatsSection = () => {
                                     {stat.description}
                                 </p>
                             </MagicCard>
-                        </motion.div>
+                        </m.div>
                     ))}
                 </div>
             </div>

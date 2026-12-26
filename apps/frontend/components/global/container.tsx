@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "motion/react";
 
 interface Props {
     className?: string;
@@ -19,7 +19,7 @@ const Container = ({
     simple,
 }: Props) => {
     return (
-        <motion.div
+        <m.div
             className={cn("w-full h-full", className)}
             initial={{ opacity: 0, y: reverse ? -20 : 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -28,11 +28,11 @@ const Container = ({
                 delay: delay,
                 duration: simple ? 0.2 : 0.4,
                 type: simple ? "keyframes" : "spring",
-                stiffness: simple && 100,
+                stiffness: simple ? 100 : undefined,
             }}
         >
             {children}
-        </motion.div>
+        </m.div>
     );
 };
 

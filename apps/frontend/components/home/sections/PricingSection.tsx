@@ -1,5 +1,5 @@
 "use client";
-import { motion } from "framer-motion";
+import { m } from "motion/react";
 import { ArrowRight, Check, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -13,14 +13,14 @@ function PricingSection() {
     return (
         <section id="pricing" className="py-32 relative overflow-hidden">
             <div className="container px-4 mx-auto max-w-screen-xl relative">
-                <motion.div
+                <m.div
                     initial={{ opacity: 0, scale: 0.9 }}
                     whileInView={{ opacity: 1, scale: 1 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.5 }}
                     className="text-center mb-16"
                 >
-                    <motion.div
+                    <m.div
                         className="inline-block"
                         animate={{ rotate: [0, -5, 5, -5, 5, 0] }}
                         transition={{ duration: 0.5, delay: 1 }}
@@ -29,7 +29,7 @@ function PricingSection() {
                             <Star className="mr-1 h-4 w-4" />
                             Beta Launch Offer
                         </span>
-                    </motion.div>
+                    </m.div>
                     <h2 className="text-4xl md:text-6xl mb-6 font-light">
                         {`Get Started`}
                         {` `}
@@ -37,7 +37,7 @@ function PricingSection() {
                             <span className="font-bold relative z-10 bg-clip-text">
                                 For Free
                             </span>
-                            <motion.svg
+                            <m.svg
                                 className="absolute -bottom-4 left-0 w-full"
                                 viewBox="0 0 100 20"
                                 height="20"
@@ -46,22 +46,22 @@ function PricingSection() {
                                 whileInView={{ pathLength: 1 }}
                                 viewport={{ once: true }}
                             >
-                                <motion.path
+                                <m.path
                                     d="M0 10 Q50 0 100 10"
                                     fill="none"
                                     stroke="currentColor"
                                     strokeWidth="4"
                                     className="dark:stroke-white stroke-black"
                                 />
-                            </motion.svg>
+                            </m.svg>
                         </span>
                     </h2>
 
                     <p className="text-xl mb-12 max-w-2xl mx-auto">
                         {`Join our beta launch and get early access to all features. Early adopters will receive special benefits and discounted rates when we introduce our premium plans.`}
                     </p>
-                </motion.div>
-                <motion.div
+                </m.div>
+                <m.div
                     initial={{ opacity: 0, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
@@ -86,7 +86,7 @@ function PricingSection() {
                                         "Multiple Third-Party Integrations",
                                         "Generate Custom Errors",
                                     ].map((feature, index) => (
-                                        <motion.li
+                                        <m.li
                                             key={index}
                                             initial={{ opacity: 0, x: -20 }}
                                             whileInView={{ opacity: 1, x: 0 }}
@@ -98,7 +98,7 @@ function PricingSection() {
                                                 <Check className="size-3 " />
                                             </div>
                                             <span>{feature}</span>
-                                        </motion.li>
+                                        </m.li>
                                     ))}
                                 </ul>
                             </div>
@@ -114,7 +114,7 @@ function PricingSection() {
                                         "No Locked Features",
                                         "Cancel Anytime",
                                     ].map((feature, index) => (
-                                        <motion.li
+                                        <m.li
                                             key={index}
                                             initial={{ opacity: 0, x: -20 }}
                                             whileInView={{ opacity: 1, x: 0 }}
@@ -128,13 +128,13 @@ function PricingSection() {
                                                 <Check className="size-3 " />
                                             </div>
                                             <span>{feature}</span>
-                                        </motion.li>
+                                        </m.li>
                                     ))}
                                 </ul>
                             </div>
                         </div>
 
-                        <motion.div
+                        <m.div
                             className="text-center"
                             whileHover={{ scale: 1.02 }}
                             transition={{
@@ -152,9 +152,9 @@ function PricingSection() {
                             <p className="mt-4 text-sm ">
                                 Join thousands of happy users today
                             </p>
-                        </motion.div>
+                        </m.div>
                     </MagicCard>
-                </motion.div>
+                </m.div>
             </div>
         </section>
     );

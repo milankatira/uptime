@@ -19,14 +19,12 @@ A full-stack application for monitoring website uptime and performance with inci
 - Next.js application
 - Clerk for authentication
 - React components for UI
-- Axios for API communication
 
 ### Backend
 
 - Express.js API
 - Prisma ORM for database access
-- Modular service architecture
-- Docker container support
+- API and uptime checks run in one Node process
 
 ### Database
 
@@ -47,9 +45,7 @@ A full-stack application for monitoring website uptime and performance with inci
 
 ## Deployment
 
-- Docker containers for backend services
-- Next.js static export for frontend
-- PostgreSQL database (can be hosted or cloud)
+See [DEPLOY.md](DEPLOY.md).
 
 ## Scaling Considerations
 

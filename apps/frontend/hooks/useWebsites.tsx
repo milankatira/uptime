@@ -1,6 +1,6 @@
 "use client";
-import { useAxiosInstance } from "@/lib/axiosInstance";
-import { useEffect, useState } from "react";
+import { useApi } from "@/lib/api";
+import { useState } from "react";
 
 interface Website {
     interval: number;
@@ -16,18 +16,13 @@ interface Website {
 }
 
 export function useWebsites() {
-    const instance = useAxiosInstance();
+    const api = useApi();
     const [websites, setWebsites] = useState<Website[]>([]);
 
     async function refreshWebsites() {
-        const response = await instance.get("/api/v1/websites");
-        setWebsites(response.data.websites);
+        const response = await api.get("/websites");
+        setWebsites(response.websites);
     }
-
-    useEffect(() => {
-        refreshWebsites();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     return { websites, refreshWebsites };
 }

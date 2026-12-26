@@ -1,12 +1,12 @@
 "use client";
 import { AnimatedCard } from "@/components/ui/AnimatedCard";
 import { Button } from "@/components/ui/button";
-import { motion } from "framer-motion";
+import { m } from "motion/react";
 import { AlertTriangle, CheckCircle, Clock, XCircle } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
 const UptimeDemoPanel = () => {
-    const [currentTime, setCurrentTime] = useState(new Date());
+    const [currentTime, setCurrentTime] = useState<Date | null>(null);
     const [demoSites, setDemoSites] = useState([
         {
             name: "Main Website",
@@ -124,7 +124,7 @@ const UptimeDemoPanel = () => {
                     </div>
                 </div>
                 <div className="text-muted-foreground text-sm">
-                    {currentTime.toLocaleTimeString()}
+                    {currentTime?.toLocaleTimeString() ?? "--:--:--"}
                 </div>
             </div>
 
@@ -148,7 +148,7 @@ const UptimeDemoPanel = () => {
 
                 <div className="space-y-4">
                     {demoSites.map((site, index) => (
-                        <motion.div
+                        <m.div
                             key={index}
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
@@ -199,7 +199,7 @@ const UptimeDemoPanel = () => {
                                     </div>
                                 </div>
                             </div>
-                        </motion.div>
+                        </m.div>
                     ))}
                 </div>
             </div>
@@ -215,7 +215,7 @@ const UptimeDemo = () => {
 
             <div className="container mx-auto px-4">
                 <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
-                    <motion.div
+                    <m.div
                         initial={{ opacity: 0, x: -20 }}
                         whileInView={{ opacity: 1, x: 0 }}
                         viewport={{ once: true }}
@@ -270,9 +270,9 @@ const UptimeDemo = () => {
                         </div>
 
                         <Button className="mt-2">Get Started</Button>
-                    </motion.div>
+                    </m.div>
 
-                    <motion.div
+                    <m.div
                         initial={{ opacity: 0, x: 20 }}
                         whileInView={{ opacity: 1, x: 0 }}
                         viewport={{ once: true }}
@@ -281,7 +281,7 @@ const UptimeDemo = () => {
                         <AnimatedCard className="overflow-hidden">
                             <UptimeDemoPanel />
                         </AnimatedCard>
-                    </motion.div>
+                    </m.div>
                 </div>
             </div>
         </section>

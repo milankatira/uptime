@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useAxiosInstance } from "@/lib/axiosInstance";
+import { useApi } from "@/lib/api";
 import { formatDistanceToNow } from "date-fns";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -39,7 +39,7 @@ const IncidentDetailPage = () => {
 
     const params = useParams();
     const incidentId = params.id as string;
-    const instance = useAxiosInstance();
+    const api = useApi();
     const router = useRouter();
 
     const [incidents, setIncident] = useState<IncidentDetail | null>(null);
@@ -50,10 +50,8 @@ const IncidentDetailPage = () => {
         setLoading(true);
         setError(null);
         try {
-            const response = await instance.get(
-                `/api/v1/incident/${incidentId}`,
-            );
-            setIncident(response.data);
+            const response = await api.get(`/incident/${incidentId}`);
+            setIncident(response);
         } catch (err) {
             console.error("Error fetching incident details:", err);
             setError("Failed to load incident details.");
@@ -68,11 +66,11 @@ const IncidentDetailPage = () => {
             fetchIncidentDetails();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [incidentId, instance]);
+    }, [incidentId, api]);
 
     const handleAcknowledge = async () => {
         try {
-            await instance.put(`/api/v1/incident/${incidentId}`, {
+            await api.put(`/incident/${incidentId}`, {
                 status: "Acknowledged",
             });
             toast.success("Incident acknowledged", {
@@ -88,7 +86,7 @@ const IncidentDetailPage = () => {
     const handlePostComment = async () => {
         if (comment.trim()) {
             try {
-                await instance.post(`/api/v1/incident/${incidentId}/comment`, {
+                await api.post(`/incident/${incidentId}/comment`, {
                     comment,
                 });
                 toast.success("Comment posted", {
@@ -112,7 +110,7 @@ const IncidentDetailPage = () => {
         ) {
             setIsDeleting(true);
             try {
-                await instance.delete(`/api/v1/incident/${incidentId}`);
+                await api.delete(`/incident/${incidentId}`);
                 toast.success("Incident deleted successfully", {
                     description: "The incident has been permanently removed.",
                 });

@@ -1,5 +1,6 @@
+"use client";
 import GradientText from "@/components/ui/GradientText";
-import { motion } from "framer-motion";
+import { m } from "motion/react";
 import Link from "next/link";
 
 const fadeInUp = {
@@ -10,7 +11,7 @@ const fadeInUp = {
         transition: {
             delay: i * 0.2,
             duration: 0.6,
-            ease: [0.25, 0.8, 0.25, 1],
+            ease: [0.25, 0.8, 0.25, 1] as const,
         },
     }),
 };
@@ -40,7 +41,7 @@ const CtaSection = () => {
 
                 <div className="relative z-10 flex w-full flex-col items-center text-center">
                     {/* Heading */}
-                    <motion.div
+                    <m.div
                         custom={0}
                         initial="hidden"
                         whileInView="visible"
@@ -50,10 +51,10 @@ const CtaSection = () => {
                         <GradientText className="from-white to-white/70 mt-4 bg-gradient-to-br bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl md:text-6xl">
                             Start Monitoring Your Website Today
                         </GradientText>
-                    </motion.div>
+                    </m.div>
 
                     {/* Subtext */}
-                    <motion.p
+                    <m.p
                         custom={1}
                         initial="hidden"
                         whileInView="visible"
@@ -64,10 +65,10 @@ const CtaSection = () => {
                         Join thousands of teams using our intelligent monitoring
                         to safeguard their uptime and optimize digital
                         experiences.
-                    </motion.p>
+                    </m.p>
 
                     {/* CTA Button */}
-                    <motion.div
+                    <m.div
                         custom={2}
                         initial="hidden"
                         whileInView="visible"
@@ -84,7 +85,7 @@ const CtaSection = () => {
                                 Get Started Now
                             </span>
                         </Link>
-                    </motion.div>
+                    </m.div>
                 </div>
             </div>
         </section>
