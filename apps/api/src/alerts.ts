@@ -1,5 +1,7 @@
 import nodemailer from "nodemailer";
+import { HttpError } from "./auth.ts";
 import { db } from "./db.ts";
+import type { DiscordWebhook, Slack } from "./generated/client.ts";
 
 interface Alert {
     /** One line saying what happened. */
@@ -47,6 +49,37 @@ export async function alertUser(userId: string, alert: Alert) {
     }
 }
 
+/**
+ * Sends a test message to one place alerts can go. Unlike a real alert, a
+ * failure is reported to the caller, without the provider's own message since
+ * that can include the site owner's account details.
+ */
+export async function sendTestMessage(to: {
+    email?: string | null;
+    Slack?: Slack | null;
+    DiscordWebhook?: DiscordWebhook | null;
+}) {
+    const title = "🔔 Test message from Uptime. Alerts will arrive here.";
+    try {
+        if (to.Slack) await sendSlack(to.Slack.slackAccessToken, title);
+        else if (to.DiscordWebhook) {
+            await post(to.DiscordWebhook.url, { content: title });
+        } else if (to.email) {
+            const details = { "Sent to": to.email };
+            await sendEmail(to.email, title, emailHtml({ title, details }));
+        } else throw new Error("This connection has no destination");
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+        console.error("Test message failed:", error);
+        const failure = to.Slack
+            ? "Slack didn't accept the message. Try connecting it again."
+            : to.DiscordWebhook
+              ? "Discord didn't accept the message. Check that its webhook still exists."
+              : "The email couldn't be sent. The server's log has the reason.";
+        throw new HttpError(422, failure);
+    }
+}
+
 async function post(url: string, body: unknown, token?: string) {
     const response = await fetch(url, {
         method: "POST",
@@ -79,7 +112,12 @@ async function sendSlack(token: string, text: string) {
     if (!ok) throw new Error(`Slack: ${error}`);
 
     const joined = channels.filter((channel: any) => channel.is_member);
-    if (!joined.length) throw new Error("Slack: the bot is not in any channel");
+    if (!joined.length) {
+        throw new HttpError(
+            422,
+            "The Slack bot isn't in any channel yet. Invite it to one, then try again.",
+        );
+    }
 
     for (const channel of joined) {
         const response = await post(
