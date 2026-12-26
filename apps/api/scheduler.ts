@@ -1,21 +1,24 @@
 import { prismaClient } from "@repo/db/client";
-import { addOrUpdateWebsiteJob } from "./queues/websiteCheckQueue";
+import {
+    monitoredSites,
+    monitorSite,
+    stopMonitoring,
+} from "./lib/monitoredSites";
 
-/**
- * Ensures every active website has a repeating check. Safe to run repeatedly,
- * so checks come back even if Redis loses its data.
- */
-export async function scheduleWebsiteChecks() {
-    const sites = await prismaClient.website.findMany({
+/** Makes Redis match the database. Returns how many sites are active. */
+export async function syncSites() {
+    // Read first, so a site added while this runs is not mistaken for a stale one.
+    const monitored = await monitoredSites();
+    const active = await prismaClient.website.findMany({
         where: { disabled: false },
-        select: { id: true, interval: true },
     });
-    for (const site of sites) {
-        try {
-            await addOrUpdateWebsiteJob(site);
-        } catch (error) {
-            console.error(`Could not schedule website ${site.id}:`, error);
-        }
+
+    const activeIds = new Set(active.map((site) => site.id));
+    for (const { id } of monitored) {
+        if (!activeIds.has(id)) await stopMonitoring(id);
     }
-    console.log(`Scheduled checks for ${sites.length} websites`);
+    for (const site of active) await monitorSite(site);
+
+    console.log(`Monitoring ${active.length} websites`);
+    return active.length;
 }

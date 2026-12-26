@@ -1,11 +1,9 @@
 import { IncidentNotification } from "@repo/email/emails/IncidentNotification";
 
 import { prismaClient } from "@repo/db/client";
+import { flushTicks } from "./tickBuffer";
 import { alertUser, incidentEmailProps } from "./alertService";
-import {
-    addOrUpdateWebsiteJob,
-    deleteWebsiteJob,
-} from "../queues/websiteCheckQueue";
+import { monitorSite, stopMonitoring } from "../lib/monitoredSites";
 
 const RECENT_TICKS = 60;
 
@@ -46,10 +44,7 @@ export class WebsiteService {
             },
         });
 
-        await addOrUpdateWebsiteJob({
-            id: website.id,
-            interval: website.interval,
-        });
+        await monitorSite(website);
 
         return website;
     }
@@ -58,6 +53,7 @@ export class WebsiteService {
      * Get website status by ID
      */
     async getWebsiteStatus(websiteId: string, duration: string) {
+        await flushTicks();
         const website = await prismaClient.website.findFirst({
             where: { id: websiteId, disabled: false },
             include: {
@@ -139,6 +135,7 @@ export class WebsiteService {
     }
 
     async getLast30Errors(websiteId: string) {
+        await flushTicks();
         const errorData = await prismaClient.websiteTick.findMany({
             where: {
                 websiteId,
@@ -178,6 +175,7 @@ export class WebsiteService {
             whereClause.orgId = "";
         }
 
+        await flushTicks();
         const sites = await prismaClient.website.findMany({
             where: whereClause,
         });
@@ -233,7 +231,7 @@ export class WebsiteService {
             },
         });
 
-        await deleteWebsiteJob(websiteId);
+        await stopMonitoring(websiteId);
 
         return { message: "Deleted website successfully" };
     }
@@ -277,10 +275,7 @@ export class WebsiteService {
             },
         });
 
-        await addOrUpdateWebsiteJob({
-            id: website.id,
-            interval: websiteData.interval,
-        });
+        await monitorSite(websiteData);
 
         return websiteData;
     }

@@ -2,21 +2,19 @@ import axios from "axios";
 import { prismaClient } from "@repo/db/client";
 import { IncidentNotification } from "@repo/email/emails/IncidentNotification";
 import { IncidentResolvedNotification } from "@repo/email/emails/IncidentResolvedNotification";
-import { deleteWebsiteJob } from "../queues/websiteCheckQueue";
+import redis from "../lib/redis";
+import type { MonitoredSite } from "../lib/monitoredSites";
 import { assertPublicHost, publicLookup } from "../lib/publicAddress";
 import { alertUser, incidentEmailProps } from "./alertService";
+import { bufferTick } from "./tickBuffer";
 
 /** Failed checks in a row before we alert, so one network blip stays quiet. */
 const FAILURES_BEFORE_ALERT = 2;
 const MAX_TIMEOUT_MS = 30_000;
 const DOWN = "WEBSITE_DOWN";
 
-interface Site {
-    id: string;
-    url: string;
-    userId: string;
-    orgId: string | null;
-}
+/** Each site's failure streak and whether it has an open incident. */
+const stateKey = (siteId: string) => `check-state:${siteId}`;
 
 /** Requests a URL without downloading its body. Returns null when it is up. */
 async function probe(url: string, timeoutMs: number): Promise<string | null> {
@@ -39,55 +37,51 @@ async function probe(url: string, timeoutMs: number): Promise<string | null> {
     }
 }
 
-export async function checkWebsite(websiteId: string) {
-    const site = await prismaClient.website.findUnique({
-        where: { id: websiteId },
-    });
-    if (!site || site.disabled) {
-        await deleteWebsiteJob(websiteId);
-        return;
-    }
+const openIncidentsFor = (websiteId: string) => ({
+    websiteId,
+    errorCode: DOWN,
+    status: { not: "Resolved" as const },
+});
 
+/** Reads the site's state, rebuilding it from the database if Redis lost it. */
+async function hasOpenIncident(siteId: string) {
+    const known = await redis.hget(stateKey(siteId), "open");
+    if (known !== null) return known === "1";
+
+    const open = await prismaClient.incident.count({
+        where: openIncidentsFor(siteId),
+    });
+    await redis.hset(stateKey(siteId), "open", open ? 1 : 0);
+    return open > 0;
+}
+
+/** Checks a site. Only touches the database when the site goes down or recovers. */
+export async function checkWebsite(site: MonitoredSite) {
     const start = Date.now();
     const failure = await probe(
         site.url,
         Math.min(site.interval * 1000, MAX_TIMEOUT_MS),
     );
-    await prismaClient.websiteTick.create({
-        data: {
-            websiteId,
-            status: failure ? "Bad" : "Good",
-            latency: Date.now() - start,
-            createdAt: new Date(),
-        },
+    await bufferTick({
+        websiteId: site.id,
+        status: failure ? "Bad" : "Good",
+        latency: Date.now() - start,
+        createdAt: new Date(),
     });
 
-    if (failure) await openIncident(site, failure);
-    else await resolveIncidents(site);
-}
-
-async function openIncident(site: Site, cause: string) {
-    const alreadyOpen = await prismaClient.incident.findFirst({
-        where: {
-            websiteId: site.id,
-            errorCode: DOWN,
-            status: { not: "Resolved" },
-        },
-    });
-    if (alreadyOpen) return;
-
-    const recent = await prismaClient.websiteTick.findMany({
-        where: { websiteId: site.id },
-        orderBy: { createdAt: "desc" },
-        take: FAILURES_BEFORE_ALERT,
-    });
-    if (
-        recent.length < FAILURES_BEFORE_ALERT ||
-        recent.some((tick) => tick.status === "Good")
-    ) {
+    const open = await hasOpenIncident(site.id);
+    if (!failure) {
+        await redis.hset(stateKey(site.id), "failures", 0);
+        if (open) await resolveIncidents(site);
         return;
     }
+    const failures = await redis.hincrby(stateKey(site.id), "failures", 1);
+    if (!open && failures >= FAILURES_BEFORE_ALERT) {
+        await openIncident(site, failure);
+    }
+}
 
+async function openIncident(site: MonitoredSite, cause: string) {
     const incident = await prismaClient.incident.create({
         data: {
             status: "Ongoing",
@@ -105,6 +99,8 @@ async function openIncident(site: Site, cause: string) {
         },
     });
 
+    await redis.hset(stateKey(site.id), "open", 1);
+
     await alertUser(site.userId, {
         text: `🔴 ${site.url} is down: ${cause}`,
         subject: `🔴 ${site.url} is down`,
@@ -118,13 +114,9 @@ async function openIncident(site: Site, cause: string) {
     });
 }
 
-async function resolveIncidents(site: Site) {
+async function resolveIncidents(site: MonitoredSite) {
     const open = await prismaClient.incident.findMany({
-        where: {
-            websiteId: site.id,
-            errorCode: DOWN,
-            status: { not: "Resolved" },
-        },
+        where: openIncidentsFor(site.id),
     });
 
     for (const incident of open) {
@@ -155,6 +147,7 @@ async function resolveIncidents(site: Site) {
             },
         });
     }
+    await redis.hset(stateKey(site.id), "open", 0);
 }
 
 /** Deletes checks past the retention window so the database stays small. */
