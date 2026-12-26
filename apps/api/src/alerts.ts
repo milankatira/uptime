@@ -1,12 +1,15 @@
 import nodemailer from "nodemailer";
+import { HttpError } from "./auth.ts";
 import { db } from "./db.ts";
+import type { DiscordWebhook, Slack } from "./generated/client.ts";
 
 interface Alert {
     /** One line saying what happened. */
     title: string;
     /** Extra facts for the email, as label and value. */
     details: Record<string, string>;
-    incidentId: string;
+    /** What the email links to. Without it, the email links to the dashboard. */
+    incidentId?: string;
 }
 
 /**
@@ -46,6 +49,37 @@ export async function alertUser(userId: string, alert: Alert) {
     }
 }
 
+/**
+ * Sends a test message to one place alerts can go. Unlike a real alert, a
+ * failure is reported to the caller, without the provider's own message since
+ * that can include the site owner's account details.
+ */
+export async function sendTestMessage(to: {
+    email?: string | null;
+    Slack?: Slack | null;
+    DiscordWebhook?: DiscordWebhook | null;
+}) {
+    const title = "🔔 Test message from Uptime. Alerts will arrive here.";
+    try {
+        if (to.Slack) await sendSlack(to.Slack.slackAccessToken, title);
+        else if (to.DiscordWebhook) {
+            await post(to.DiscordWebhook.url, { content: title });
+        } else if (to.email) {
+            const details = { "Sent to": to.email };
+            await sendEmail(to.email, title, emailHtml({ title, details }));
+        } else throw new Error("This connection has no destination");
+    } catch (error) {
+        if (error instanceof HttpError) throw error;
+        console.error("Test message failed:", error);
+        const failure = to.Slack
+            ? "Slack didn't accept the message. Try connecting it again."
+            : to.DiscordWebhook
+              ? "Discord didn't accept the message. Check that its webhook still exists."
+              : "The email couldn't be sent. The server's log has the reason.";
+        throw new HttpError(422, failure);
+    }
+}
+
 async function post(url: string, body: unknown, token?: string) {
     const response = await fetch(url, {
         method: "POST",
@@ -78,7 +112,12 @@ async function sendSlack(token: string, text: string) {
     if (!ok) throw new Error(`Slack: ${error}`);
 
     const joined = channels.filter((channel: any) => channel.is_member);
-    if (!joined.length) throw new Error("Slack: the bot is not in any channel");
+    if (!joined.length) {
+        throw new HttpError(
+            422,
+            "The Slack bot isn't in any channel yet. Invite it to one, then try again.",
+        );
+    }
 
     for (const channel of joined) {
         const response = await post(
@@ -128,14 +167,16 @@ function emailHtml({ title, details, incidentId }: Alert) {
                 `<tr><td style="padding:4px 16px 4px 0;color:#666">${escapeHtml(label)}</td><td style="padding:4px 0">${escapeHtml(value)}</td></tr>`,
         )
         .join("");
-    const link = `${process.env.FRONTEND_URL}/incidents/${incidentId}`;
+    const link =
+        process.env.FRONTEND_URL +
+        (incidentId ? `/incidents/${incidentId}` : "/dashboard");
     return `<!doctype html>
 <html lang="en">
 <body style="margin:0;padding:32px;background:#f6f6f6;font:15px/1.5 -apple-system,'Segoe UI',Roboto,sans-serif;color:#111">
 <div style="max-width:520px;margin:auto;padding:32px;background:#fff;border-radius:12px">
 <h1 style="margin:0 0 16px;font-size:19px">${escapeHtml(title)}</h1>
 <table style="border-collapse:collapse;font-size:14px">${rows}</table>
-<p style="margin:24px 0 0"><a href="${link}" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;border-radius:8px;text-decoration:none">View incident</a></p>
+<p style="margin:24px 0 0"><a href="${link}" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;border-radius:8px;text-decoration:none">${incidentId ? "View incident" : "Open Uptime"}</a></p>
 </div>
 </body>
 </html>`;
