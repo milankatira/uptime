@@ -73,7 +73,9 @@ users.post("/connections/slack", requireAuth, async (req, res) => {
             data: {
                 appId: auth.appId,
                 authedUserId: auth.authedUserId,
-                authedUserToken: auth.authedUserToken,
+                // Slack only returns a user token when user scopes are requested,
+                // and this column must be unique.
+                authedUserToken: auth.authedUserToken || auth.slackAccessToken,
                 slackAccessToken: auth.slackAccessToken,
                 botUserId: auth.botUserId,
                 teamId: auth.teamId,
