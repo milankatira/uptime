@@ -1,5 +1,6 @@
 import axios from "axios";
 import { alertUser } from "./alerts.ts";
+import { checkCertificate } from "./certificates.ts";
 import { db } from "./db.ts";
 import { findLateJobs, syncJobs } from "./jobs.ts";
 import type { Prisma, Website } from "./generated/client.ts";
@@ -19,6 +20,7 @@ const MAX_TIMEOUT_MS = 30_000;
 const MAX_CONCURRENT = 50;
 /** Failed checks in a row before we alert, so one network blip stays quiet. */
 const FAILURES_BEFORE_ALERT = 2;
+const CERTIFICATE_CHECK_MS = 12 * 3_600_000;
 const DOWN = "WEBSITE_DOWN";
 
 interface Monitored {
@@ -28,6 +30,8 @@ interface Monitored {
     failures: number;
     /** Whether the site has an open incident. */
     down: boolean;
+    /** When its SSL certificate was last read. */
+    lastCertificateCheck: number;
 }
 
 const monitored = new Map<string, Monitored>();
@@ -37,6 +41,7 @@ let pendingTicks: Prisma.WebsiteTickCreateManyInput[] = [];
 export function monitorSite(site: Website, down = false) {
     const existing = monitored.get(site.id);
     if (existing) {
+        if (site.url !== existing.site.url) existing.lastCertificateCheck = 0;
         existing.site = site;
         return;
     }
@@ -46,6 +51,7 @@ export function monitorSite(site: Website, down = false) {
         checking: false,
         failures: 0,
         down,
+        lastCertificateCheck: 0,
     });
 }
 
@@ -155,9 +161,20 @@ async function check(entry: Monitored) {
     if (!failure) {
         entry.failures = 0;
         if (entry.down) await closeIncidents(entry);
+        await checkCertificateIfDue(entry);
     } else if (++entry.failures >= FAILURES_BEFORE_ALERT && !entry.down) {
         await openIncident(entry, failure);
     }
+}
+
+async function checkCertificateIfDue(entry: Monitored) {
+    const { site } = entry;
+    if (new URL(site.url).protocol !== "https:") return;
+    if (Date.now() - entry.lastCertificateCheck < CERTIFICATE_CHECK_MS) return;
+    entry.lastCertificateCheck = Date.now();
+    const updated = await checkCertificate(site);
+    // Keep an edit that was saved in the meantime.
+    if (updated && entry.site === site) entry.site = updated;
 }
 
 /** Requests a URL without downloading its body. Returns null when it is up. */

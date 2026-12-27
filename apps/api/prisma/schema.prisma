@@ -29,14 +29,17 @@ model User {
 }
 
 model Website {
-  id       String        @id @default(uuid())
-  url      String
-  userId   String
-  orgId    String?
-  interval Int           @default(60)
-  ticks    WebsiteTick[]
-  disabled Boolean       @default(false)
-  user     User          @relation(fields: [userId], references: [id])
+  id                    String        @id @default(uuid())
+  url                   String
+  userId                String
+  orgId                 String?
+  interval              Int           @default(60)
+  ticks                 WebsiteTick[]
+  disabled              Boolean       @default(false)
+  certificateExpiresAt  DateTime?
+  /// The last warning sent, as days before it expires.
+  certificateWarnedDays Int?
+  user                  User          @relation(fields: [userId], references: [id])
 
   Incident Incident[]
 }
@@ -138,6 +141,7 @@ model Timeline {
   createdAt  DateTime @default(now())
   incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
   incidentId String
+
   @@index([incidentId])
 }
 
