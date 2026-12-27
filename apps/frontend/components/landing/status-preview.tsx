@@ -10,7 +10,7 @@ export function StatusPreview() {
             className="flex flex-wrap items-center gap-x-18 gap-y-14"
         >
             <Reveal className="flex min-w-0 flex-[1_1_300px] flex-col gap-6">
-                <LandingHeading title="Answer “is it just me?” with a link" />
+                <LandingHeading title={"Answer “is\u00a0it\u00a0just\u00a0me?” with a link"} />
                 <p className="text-muted-foreground max-w-[420px] text-[17px] leading-[1.55] text-pretty">
                     Every website comes with a public status page. Anyone with
                     the link can open it without an account, and it refreshes on

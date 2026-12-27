@@ -27,7 +27,7 @@ export function TeamAlerts() {
                     </p>
                 </div>
                 <div className="flex items-center gap-3 border-t pt-4">
-                    <span className="flex -space-x-2.5">
+                    <span className="flex -space-x-1.5">
                         {TEAM.map((name, index) => (
                             <Avatar
                                 key={name}

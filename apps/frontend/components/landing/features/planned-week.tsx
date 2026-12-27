@@ -18,7 +18,7 @@ export function PlannedWeek() {
                         <li
                             key={day}
                             className={cn(
-                                "bg-background text-muted-foreground flex min-h-28 flex-col gap-2.5 rounded-lg border p-2 text-xs sm:px-2.5 sm:py-3 sm:text-sm",
+                                "bg-background text-muted-foreground flex min-h-28 flex-col gap-2.5 rounded-lg border px-1.5 py-2 text-xs sm:px-2.5 sm:py-3 sm:text-sm",
                                 planned && "border-success bg-success-soft",
                             )}
                         >
@@ -27,7 +27,7 @@ export function PlannedWeek() {
                                 {index + 4}
                             </span>
                             {planned && (
-                                <span className="text-success text-xs leading-tight sm:text-[13px]">
+                                <span className="text-success text-[11px] leading-tight tracking-tighter sm:text-[13px] sm:tracking-normal">
                                     02:00
                                     <span className="hidden sm:inline">
                                         {" "}

@@ -80,7 +80,7 @@ export function Steps() {
     return (
         <LandingSection id="start">
             <LandingIntro title="Set up in three steps" />
-            <ol className="grid gap-10 md:grid-cols-3 md:gap-6 lg:gap-10">
+            <ol className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-6 lg:gap-10">
                 {STEPS.map(({ title, text, picture }, index) => (
                     <li key={title}>
                         <Reveal

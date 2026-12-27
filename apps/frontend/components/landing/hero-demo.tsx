@@ -225,8 +225,8 @@ function SiteRow({ site }: { site: Site }) {
                     vectorEffect="non-scaling-stroke"
                 />
             </svg>
-            <span className="flex gap-3.5 text-right text-[13px] tabular-nums">
-                <span className="text-muted-foreground w-[52px]">
+            <span className="flex gap-3.5 text-right text-[13px] tabular-nums max-sm:w-full max-sm:justify-between">
+                <span className="text-muted-foreground sm:w-[52px]">
                     {site.ms}
                 </span>
                 <span className="w-12 font-medium">{site.uptime}</span>
