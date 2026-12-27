@@ -21,6 +21,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import type { HeartbeatState } from "../heartbeats/heartbeat-status";
 import { IncidentList, isOpen, type Incident } from "../incidents/incident";
 import { isDown, WebsiteRow, type Website } from "./website-row";
 
@@ -158,6 +159,9 @@ function Overview({
     websites: Website[];
     open: Incident[];
 }) {
+    const { data: heartbeats } = useLoad("heartbeats", (api) =>
+        api.get<{ status: HeartbeatState }[]>("/heartbeat"),
+    );
     const [search, setSearch] = useState("");
     const checked = websites.filter((site) => site.ticks.length);
     const responses = checked.flatMap(({ ticks }) =>
@@ -176,9 +180,6 @@ function Overview({
     return (
         <>
             <Stats>
-                <Stat label="Up now">
-                    {responses.length} of {websites.length}
-                </Stat>
                 <Stat label="Average uptime">
                     {checked.length
                         ? formatPercent(
@@ -194,6 +195,13 @@ function Overview({
                         : "–"}
                 </Stat>
                 <Stat label="Open incidents">{open.length}</Stat>
+                <Stat label="Jobs reporting">
+                    {!heartbeats
+                        ? "–"
+                        : heartbeats.length
+                          ? `${heartbeats.filter((job) => job.status === "UP").length} of ${heartbeats.length} up`
+                          : "None yet"}
+                </Stat>
             </Stats>
 
             {open.length > 0 && (
