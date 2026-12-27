@@ -178,14 +178,12 @@ export default function WebsitePage() {
             {open.length > 0 && (
                 <IncidentList incidents={open} />
             )}
-            <div className="mb-4">
-                <Segmented
-                    label="Time range"
-                    options={RANGES}
-                    value={range}
-                    onChange={setRange}
-                />
-            </div>
+            <Segmented
+                label="Time range"
+                options={RANGES}
+                value={range}
+                onChange={setRange}
+            />
             <Stats>
                 <Stat label="Uptime">
                     {windows.length
@@ -198,45 +196,43 @@ export default function WebsitePage() {
                 <Stat label="Checked every">
                     {formatSeconds(recent.interval)}
                 </Stat>
-                <Stat label="Checks so far">
+                <Stat label="Checks">
                     {selected.totalTicks.toLocaleString("en")}
                 </Stat>
             </Stats>
 
-            <Section title="History">
-                <Panel className="p-5">
+            <Panel className="flex flex-col gap-4.5 p-4 sm:p-6">
+                <h2 className="text-sm font-medium">Response time</h2>
+                {windows.length ? (
+                    <ResponseChart
+                        formatTime={format}
+                        points={windows.map((tick) => ({
+                            time: Date.parse(tick.windowStart),
+                            latency: tick.avgLatency,
+                            down: tick.status === "Bad",
+                        }))}
+                    />
+                ) : (
+                    <p className="text-muted-foreground flex h-60 items-center justify-center text-[15px]">
+                        No checks in this period.
+                    </p>
+                )}
+                <div className="flex flex-col gap-2.5">
                     <HistoryBars
+                        key={data.range}
                         length={bars}
+                        className="h-11 gap-1 sm:gap-[5px]"
                         bars={windows.slice(-bars).map((tick) => ({
                             good: tick.status === "Good",
                             title: `${tick.status === "Good" ? "Up" : "Down"}, ${format(Date.parse(tick.windowStart))}`,
                         }))}
                     />
-                    <div className="text-muted-foreground mt-2 flex justify-between text-xs">
+                    <div className="text-muted-foreground flex justify-between text-sm">
                         <span>{start}</span>
                         <span>Now</span>
                     </div>
-                </Panel>
-            </Section>
-
-            <Section title="Response time">
-                <Panel className="p-5 pl-2">
-                    {windows.length ? (
-                        <ResponseChart
-                            formatTime={format}
-                            points={windows.map((tick) => ({
-                                time: Date.parse(tick.windowStart),
-                                latency: tick.avgLatency,
-                                down: tick.status === "Bad",
-                            }))}
-                        />
-                    ) : (
-                        <p className="text-muted-foreground flex h-60 items-center justify-center text-sm">
-                            No checks in this period.
-                        </p>
-                    )}
-                </Panel>
-            </Section>
+                </div>
+            </Panel>
 
             <Section title="Past incidents">
                 {incidents.length > open.length ? (
