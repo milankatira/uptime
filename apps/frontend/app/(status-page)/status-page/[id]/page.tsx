@@ -1,6 +1,7 @@
 "use client";
+import { Italic } from "@/components/italic";
 import { Logo } from "@/components/logo";
-import { LoadError, LoadingRows, Panel } from "@/components/page";
+import { LoadError, LoadingRows } from "@/components/page";
 import { HistoryBars, Status } from "@/components/status";
 import { useLoad } from "@/hooks/useLoad";
 import { formatDateTime, formatPercent, shortUrl } from "@/lib/format";
@@ -30,23 +31,34 @@ export default function StatusPage() {
     );
     const latest = data?.averagedTicks.at(0);
 
+    // Always light, whatever theme the visitor uses elsewhere.
     return (
-        <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-4 py-12 sm:px-8 sm:py-20">
-            <main className="flex-1">
-                {data ? (
-                    <>
-                        <p className="text-muted-foreground text-sm break-words">
-                            {shortUrl(data.url)}
-                        </p>
-                        <h1 className="mt-2 mb-8 text-4xl font-medium tracking-tight">
-                            {!latest
-                                ? "No recent checks"
-                                : latest.status === "Good"
-                                  ? "Everything is working"
-                                  : "Not responding"}
-                        </h1>
-                        <Panel className="p-6">
-                            <div className="mb-5 flex items-center justify-between text-sm">
+        <div className="light bg-background text-foreground">
+            <div className="mx-auto flex min-h-dvh max-w-[908px] flex-col gap-14 px-6 py-8">
+                <p className="min-h-6 font-medium break-words">
+                    {data && shortUrl(data.url)}
+                </p>
+                <main className="my-auto flex flex-col gap-12">
+                    <h1 className="text-[clamp(48px,7.4vw,100px)] leading-[0.98] font-semibold tracking-[-0.055em]">
+                        {!data ? (
+                            "Status"
+                        ) : !latest ? (
+                            <>
+                                No recent <Italic>checks</Italic>
+                            </>
+                        ) : latest.status === "Good" ? (
+                            <>
+                                Everything <Italic>is working</Italic>
+                            </>
+                        ) : (
+                            <>
+                                Not <Italic>responding</Italic>
+                            </>
+                        )}
+                    </h1>
+                    {data ? (
+                        <div className="flex flex-col gap-4.5">
+                            <div className="flex justify-between gap-4 text-[17px]">
                                 {!latest ? (
                                     <Status tone="none">Unknown</Status>
                                 ) : latest.status === "Good" ? (
@@ -55,14 +67,14 @@ export default function StatusPage() {
                                     <Status tone="bad">Down</Status>
                                 )}
                                 {latest && (
-                                    <span className="tabular-nums">
+                                    <span className="font-medium tabular-nums">
                                         {formatPercent(data.uptimePercentage)}{" "}
                                         uptime
                                     </span>
                                 )}
                             </div>
                             <HistoryBars
-                                className="h-10"
+                                className="h-28 gap-1.5 sm:h-[150px] sm:gap-2.5 [&>span]:rounded-lg"
                                 length={BARS}
                                 bars={data.averagedTicks
                                     .slice(0, BARS)
@@ -72,35 +84,37 @@ export default function StatusPage() {
                                         title: `${tick.status === "Good" ? "Up" : "Down"}, ${formatDateTime(tick.windowStart)}`,
                                     }))}
                             />
-                            <div className="text-muted-foreground mt-2 flex justify-between text-xs">
+                            <div className="text-muted-foreground flex justify-between text-[15px]">
                                 <span>30 minutes ago</span>
                                 <span>Now</span>
                             </div>
-                        </Panel>
-                        <p className="text-muted-foreground mt-4 text-xs">
-                            {error
-                                ? "Couldn't refresh. Showing results from"
-                                : "Updated"}{" "}
-                            {formatDateTime(data.loadedAt)}. Refreshes on its
-                            own.
-                        </p>
-                    </>
-                ) : (
-                    <>
-                        <h1 className="mb-8 text-4xl font-medium tracking-tight">
-                            Status
-                        </h1>
-                        {error ? (
-                            <LoadError message={error} onRetry={reload} />
-                        ) : (
-                            <LoadingRows rows={2} />
+                        </div>
+                    ) : error ? (
+                        <LoadError message={error} onRetry={reload} />
+                    ) : (
+                        <LoadingRows rows={2} />
+                    )}
+                </main>
+                <footer className="text-muted-foreground flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-sm">
+                    <span>
+                        {data && (
+                            <>
+                                {error
+                                    ? "Couldn't refresh. Showing results from"
+                                    : "Updated"}{" "}
+                                {formatDateTime(data.loadedAt)}. Refreshes on
+                                its own.
+                            </>
                         )}
-                    </>
-                )}
-            </main>
-            <footer className="text-muted-foreground mt-16 flex items-center gap-2 text-sm">
-                Monitored by <Logo href="/" />
-            </footer>
+                    </span>
+                    <span className="text-foreground inline-flex items-center gap-3">
+                        <span className="text-muted-foreground">
+                            Monitored by
+                        </span>
+                        <Logo href="/" />
+                    </span>
+                </footer>
+            </div>
         </div>
     );
 }
