@@ -12,6 +12,8 @@ export const appearance: Props["appearance"] = {
         borderRadius: "0.75rem",
         colorInput: "var(--background)",
     },
+    // Hides the "Development mode" strip while the site uses development keys.
+    options: { unsafe_disableDevelopmentModeWarnings: true },
     elements: {
         cardBox: "rounded-xl border shadow-none",
         popoverBox: "rounded-xl border shadow-xl",
