@@ -128,12 +128,12 @@ export function Row({
     );
 }
 
-/** A strip of headline numbers. Use an even number of `Stat`s. */
+/** A strip of headline numbers. */
 export function Stats({ children }: { children: React.ReactNode }) {
     return (
         <Panel
             as="dl"
-            className="bg-border grid grid-cols-2 gap-px overflow-hidden sm:grid-cols-4"
+            className="bg-border grid grid-cols-2 gap-px overflow-hidden lg:grid-cols-4"
         >
             {children}
         </Panel>
@@ -143,22 +143,15 @@ export function Stats({ children }: { children: React.ReactNode }) {
 export function Stat({
     label,
     children,
-    note,
 }: {
     label: string;
     children: React.ReactNode;
-    note?: string;
 }) {
     return (
-        <div className="bg-card px-5 py-4">
-            <dt className="text-muted-foreground text-xs">{label}</dt>
-            <dd className="mt-1.5 text-xl font-medium tracking-tight tabular-nums">
+        <div className="bg-card px-4 py-5 sm:px-5 sm:py-[22px]">
+            <dt className="text-muted-foreground text-sm">{label}</dt>
+            <dd className="mt-2 text-[clamp(22px,2.4vw,30px)] leading-[1.1] font-semibold tracking-[-0.04em] whitespace-nowrap tabular-nums">
                 {children}
-                {note && (
-                    <span className="text-muted-foreground ml-1.5 text-sm font-normal tracking-normal">
-                        {note}
-                    </span>
-                )}
             </dd>
         </div>
     );

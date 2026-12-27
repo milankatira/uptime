@@ -167,8 +167,8 @@ function Overview({
     return (
         <>
             <Stats>
-                <Stat label="Up now" note={`of ${websites.length}`}>
-                    {responses.length}
+                <Stat label="Up now">
+                    {responses.length} of {websites.length}
                 </Stat>
                 <Stat label="Average uptime">
                     {checked.length
