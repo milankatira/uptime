@@ -1,6 +1,12 @@
 import { Router } from "express";
 import { alertUser } from "../alerts.ts";
-import { currentUser, HttpError, ownedBy, requireAuth } from "../auth.ts";
+import {
+    allowedFor,
+    currentUser,
+    HttpError,
+    listedFor,
+    requireAuth,
+} from "../auth.ts";
 import { db } from "../db.ts";
 import { HeartbeatStatus } from "../generated/enums.ts";
 import { jobReported } from "../jobs.ts";
@@ -14,7 +20,7 @@ export const heartbeats = Router();
 heartbeats.get("/heartbeat", requireAuth, async (req, res) => {
     res.json(
         await db.heartbeat.findMany({
-            where: { ...ownedBy(req), orgId: req.orgId },
+            where: listedFor(req),
             include: {
                 HeartbeatRecord: {
                     orderBy: { timestamp: "desc" },
@@ -49,7 +55,7 @@ heartbeats.post("/heartbeat", requireAuth, async (req, res) => {
 
 heartbeats.get("/heartbeat-details/:id", requireAuth, async (req, res) => {
     const heartbeat = await db.heartbeat.findFirst({
-        where: { id: String(req.params.id), ...ownedBy(req) },
+        where: { id: String(req.params.id), ...allowedFor(req) },
         include: { HeartbeatRecord: { orderBy: { timestamp: "desc" } } },
     });
     if (!heartbeat) throw new HttpError(404, "Heartbeat not found");

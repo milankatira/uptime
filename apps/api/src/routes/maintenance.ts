@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { currentUser, HttpError, ownedBy, requireAuth } from "../auth.ts";
+import { currentUser, HttpError, listedFor, requireAuth } from "../auth.ts";
 import { db } from "../db.ts";
 
 export const maintenance = Router();
@@ -7,7 +7,7 @@ export const maintenance = Router();
 maintenance.get("/maintenance-windows", requireAuth, async (req, res) => {
     res.json({
         windows: await db.maintenanceWindow.findMany({
-            where: { ...ownedBy(req), orgId: req.orgId },
+            where: listedFor(req),
             orderBy: { date: "asc" },
         }),
     });

@@ -1,6 +1,12 @@
 import { Router } from "express";
 import { alertUser } from "../alerts.ts";
-import { currentUser, HttpError, ownedBy, requireAuth } from "../auth.ts";
+import {
+    allowedFor,
+    currentUser,
+    HttpError,
+    listedFor,
+    requireAuth,
+} from "../auth.ts";
 import { db } from "../db.ts";
 import { IncidentStatus } from "../generated/enums.ts";
 
@@ -9,7 +15,7 @@ export const incidents = Router();
 incidents.get("/incidents", requireAuth, async (req, res) => {
     res.json({
         incidents: await db.incident.findMany({
-            where: { ...ownedBy(req), orgId: req.orgId },
+            where: listedFor(req),
             orderBy: { date: "desc" },
         }),
     });
@@ -24,7 +30,7 @@ incidents.post("/incident", requireAuth, async (req, res) => {
     const site =
         websiteId &&
         (await db.website.findFirst({
-            where: { id: String(websiteId), ...ownedBy(req) },
+            where: { id: String(websiteId), ...allowedFor(req) },
         }));
     if (websiteId && !site) throw new HttpError(404, "Website not found");
 
@@ -59,10 +65,10 @@ incidents.post("/incident", requireAuth, async (req, res) => {
     res.status(201).json(incident);
 });
 
-/** Everything under one incident is only for its owner. */
+/** Everything under one incident is only for its owner and their team. */
 incidents.use("/incident/:id", requireAuth, async (req, _res, next) => {
     const owned = await db.incident.count({
-        where: { id: String(req.params.id), ...ownedBy(req) },
+        where: { id: String(req.params.id), ...allowedFor(req) },
     });
     if (!owned) throw new HttpError(404, "Incident not found");
     next();
@@ -72,7 +78,7 @@ incidents.get("/incident/:id", async (req, res) => {
     res.json(
         await db.incident.findUnique({
             where: { id: req.params.id },
-            include: { user: true, Timeline: true },
+            include: { Timeline: true },
         }),
     );
 });
@@ -119,7 +125,7 @@ incidents.post("/incident/:id/comment", async (req, res) => {
 /** Sends a test alert so users can confirm their connections work. */
 incidents.post("/test-incident/:heartbeatId", requireAuth, async (req, res) => {
     const heartbeat = await db.heartbeat.findFirst({
-        where: { id: String(req.params.heartbeatId), ...ownedBy(req) },
+        where: { id: String(req.params.heartbeatId), ...allowedFor(req) },
     });
     if (!heartbeat) throw new HttpError(404, "Heartbeat not found");
 

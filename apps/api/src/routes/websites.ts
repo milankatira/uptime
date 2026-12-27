@@ -1,5 +1,11 @@
 import { Router } from "express";
-import { currentUser, HttpError, ownedBy, requireAuth } from "../auth.ts";
+import {
+    allowedFor,
+    currentUser,
+    HttpError,
+    listedFor,
+    requireAuth,
+} from "../auth.ts";
 import { db } from "../db.ts";
 import { flushTicks, monitorSite, stopMonitoring } from "../monitor.ts";
 import { monitoredUrlError } from "../publicAddress.ts";
@@ -40,7 +46,7 @@ export const websites = Router();
 websites.get("/websites", requireAuth, async (req, res) => {
     await flushTicks();
     const sites = await db.website.findMany({
-        where: { ...ownedBy(req), orgId: req.orgId, disabled: false },
+        where: { ...listedFor(req), disabled: false },
     });
     const counts = await db.websiteTick.groupBy({
         by: ["websiteId", "status"],
@@ -81,7 +87,11 @@ websites.post("/website", requireAuth, async (req, res) => {
 websites.put("/website/:id", requireAuth, async (req, res) => {
     const data = parseWebsite(req.body);
     const [site] = await db.website.updateManyAndReturn({
-        where: { id: String(req.params.id), disabled: false, ...ownedBy(req) },
+        where: {
+            id: String(req.params.id),
+            disabled: false,
+            ...allowedFor(req),
+        },
         data,
     });
     if (!site) throw new HttpError(404, "Website not found");
@@ -93,7 +103,7 @@ websites.delete("/website", requireAuth, async (req, res) => {
     const id = req.body?.websiteId;
     if (!id) throw new HttpError(400, "Website ID is required");
     const { count } = await db.website.updateMany({
-        where: { id: String(id), ...ownedBy(req) },
+        where: { id: String(id), ...allowedFor(req) },
         data: { disabled: true },
     });
     if (!count) throw new HttpError(404, "Website not found");
@@ -149,7 +159,7 @@ websites.get("/website/error-graph", requireAuth, async (req, res) => {
     const id = req.query.websiteId;
     if (!id) throw new HttpError(400, "Website ID is required");
     const site = await db.website.findFirst({
-        where: { id: String(id), ...ownedBy(req) },
+        where: { id: String(id), ...allowedFor(req) },
     });
     if (!site) throw new HttpError(404, "Website not found");
 

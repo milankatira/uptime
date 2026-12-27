@@ -7,7 +7,7 @@ declare global {
         interface Request {
             /** Clerk user id, set by requireAuth. */
             userId: string;
-            /** Clerk organization the request is for, if any. */
+            /** Clerk organization the user has chosen, if any. */
             orgId: string | null;
         }
     }
@@ -30,13 +30,15 @@ export async function requireAuth(
     const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
     if (!token) throw new HttpError(401, "Unauthorized");
     try {
-        const { sub } = await verifyToken(token, {
+        const claims = await verifyToken(token, {
             jwtKey: process.env.CLERK_PEM_PUBLIC_KEY,
             authorizedParties: process.env.CLERK_AUTHORIZED_PARTIES?.split(","),
             clockSkewInMs: 5000,
         });
-        req.userId = sub;
-        req.orgId = req.header("orgid") || null;
+        req.userId = claims.sub;
+        // From the signed token, because a header could name any organization.
+        const active = claims.o as { id?: string } | undefined;
+        req.orgId = active?.id ?? claims.org_id ?? null;
     } catch {
         throw new HttpError(401, "Unauthorized");
     }
@@ -52,7 +54,16 @@ export async function currentUser(req: Request) {
     return user;
 }
 
-/** Limits a query to records the signed-in user owns. */
-export const ownedBy = (req: Request) => ({
-    user: { externalId: req.userId },
+/** What lists show: the chosen organization's records, or personal ones. */
+export const listedFor = (req: Request) =>
+    req.orgId
+        ? { orgId: req.orgId }
+        : { orgId: null, user: { externalId: req.userId } };
+
+/** Records the user may open and change: their own and their team's. */
+export const allowedFor = (req: Request) => ({
+    OR: [
+        { user: { externalId: req.userId } },
+        ...(req.orgId ? [{ orgId: req.orgId }] : []),
+    ],
 });
