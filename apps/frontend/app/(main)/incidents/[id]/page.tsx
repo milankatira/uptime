@@ -3,7 +3,6 @@ import {
     LoadError,
     LoadingRows,
     Page,
-    Panel,
     Section,
 } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -12,7 +11,6 @@ import { forgetLoaded, useLoad } from "@/hooks/useLoad";
 import { useApi } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { formatDateTime, formatSeconds } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -23,22 +21,14 @@ import {
     isOpen,
     type Incident,
 } from "../incident";
+import { Timeline, type TimelineEntry } from "./timeline";
 
 const ConfirmDialog = dynamic(() =>
     import("@/components/confirm-dialog").then((file) => file.ConfirmDialog),
 );
 
 interface IncidentDetails extends Incident {
-    Timeline: { id: string; type: string; message: string; time: string }[];
-}
-
-/** The dot color for each kind of timeline entry. */
-function entryColor({ type, message }: IncidentDetails["Timeline"][number]) {
-    if (type === "comment") return "bg-input";
-    if (type === "resolved" || message.endsWith("Resolved"))
-        return "bg-success";
-    if (type === "status_change") return "bg-warning";
-    return "bg-destructive";
+    Timeline: TimelineEntry[];
 }
 
 export default function IncidentPage() {
@@ -79,9 +69,6 @@ export default function IncidentPage() {
         );
     }
 
-    const timeline = data.Timeline.toSorted((a, b) =>
-        a.time.localeCompare(b.time),
-    );
     return (
         <Page
             back={back}
@@ -127,31 +114,7 @@ export default function IncidentPage() {
                 </p>
             )}
             <Section title="Timeline">
-                <Panel as="ol" className="p-5">
-                    {timeline.map((entry) => (
-                        <li
-                            key={entry.id}
-                            className="group relative flex gap-4 pb-6 last:pb-0"
-                        >
-                            <span className="bg-border absolute top-4 bottom-0 left-[4.5px] w-px group-last:hidden" />
-                            <span
-                                className={cn(
-                                    "mt-1.5 size-2.5 shrink-0 rounded-full",
-                                    entryColor(entry),
-                                )}
-                            />
-                            <div className="min-w-0">
-                                <p className="text-sm break-words whitespace-pre-wrap">
-                                    {entry.message}
-                                </p>
-                                <p className="text-muted-foreground mt-0.5 text-xs">
-                                    {entry.type === "comment" && "Comment, "}
-                                    {formatDateTime(entry.time)}
-                                </p>
-                            </div>
-                        </li>
-                    ))}
-                </Panel>
+                <Timeline entries={data.Timeline} />
                 <form
                     className="mt-4"
                     onSubmit={(event) => {
