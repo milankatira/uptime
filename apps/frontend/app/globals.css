@@ -101,6 +101,28 @@
     --color-destructive-line: var(--destructive-line);
 }
 
+@theme {
+    /* A ring that spreads from something that is down right now. */
+    --animate-live: live 2s ease-out infinite;
+    --animate-bar: bar 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+
+    @keyframes live {
+        from {
+            box-shadow: 0 0 0 0 var(--destructive-line);
+        }
+        50%,
+        to {
+            box-shadow: 0 0 0 6px transparent;
+        }
+    }
+    @keyframes bar {
+        from {
+            opacity: 0;
+            scale: 1 0.3;
+        }
+    }
+}
+
 @layer base {
     * {
         @apply border-border outline-ring/50;

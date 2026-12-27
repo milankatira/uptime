@@ -33,7 +33,13 @@ export function Status({
                 className,
             )}
         >
-            <span className={cn("size-2 rounded-full", DOT[tone])} />
+            <span
+                className={cn(
+                    "size-2 shrink-0 rounded-full",
+                    DOT[tone],
+                    tone === "bad" && "animate-live",
+                )}
+            />
             {children}
         </span>
     );
