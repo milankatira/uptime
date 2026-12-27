@@ -61,8 +61,12 @@ export default function DashboardPage() {
     if (user?.organizationMemberships.length === 0) {
         return (
             <Page
-                title="Create an organization"
-                description="Websites belong to an organization, so you can share them with your team."
+                title={
+                    <>
+                        First, name your <Italic>organization</Italic>
+                    </>
+                }
+                description="Your websites, jobs and incidents belong to it. You can invite people later."
             >
                 <CreateOrganization />
             </Page>
