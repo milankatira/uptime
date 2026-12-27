@@ -17,6 +17,7 @@ import {
     formatDateTime,
     formatPercent,
     formatSeconds,
+    formatSince,
     shortUrl,
     timeAgo,
 } from "@/lib/format";
@@ -131,6 +132,7 @@ export default function WebsitePage() {
 
     const { recent, selected, errors, incidents } = data;
     const open = incidents.filter(isOpen);
+    const outage = open.find(({ errorCode }) => errorCode === "WEBSITE_DOWN");
     const format = data.range === "30m" ? formatTime : formatDay;
     const { bars, start } = HISTORY[data.range];
     const windows = selected.averagedTicks.toReversed();
@@ -149,7 +151,12 @@ export default function WebsitePage() {
                 ) : latest.status === "Good" ? (
                     <Status tone="good">Up</Status>
                 ) : (
-                    <Status tone="bad">Down</Status>
+                    <span className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                        <Status tone="bad">
+                            Down{outage && ` ${formatSince(outage.date)}`}
+                        </Status>
+                        {outage?.cause}
+                    </span>
                 )
             }
             actions={
