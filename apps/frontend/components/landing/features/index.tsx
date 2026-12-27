@@ -1,4 +1,5 @@
 import { LandingIntro, LandingSection } from "../section";
+import { HeartbeatCode } from "./heartbeat-code";
 import { ResponseDemo } from "./response-demo";
 
 export function Features() {
@@ -11,6 +12,7 @@ export function Features() {
             {/* The gaps show the background, which draws the lines. */}
             <div className="bg-border grid gap-px overflow-hidden rounded-3xl border lg:grid-cols-6">
                 <ResponseDemo />
+                <HeartbeatCode />
             </div>
         </LandingSection>
     );
