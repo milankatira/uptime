@@ -32,24 +32,22 @@ export default function AuthLayout({
                         you connected.
                     </p>
                 </div>
-                <div className="glass relative max-w-[460px] rounded-[26px] p-2.5">
-                    <div className="light bg-card text-foreground flex gap-4 rounded-2xl p-[22px]">
-                        <span className="dark bg-background flex size-[42px] shrink-0 items-center justify-center rounded-lg">
-                            <LogoMark />
-                        </span>
-                        <span className="flex flex-1 flex-col gap-1">
-                            <span className="flex items-center gap-1.5 text-[15px]">
-                                <b className="font-semibold">Uptime</b>
-                                <span className="text-muted-foreground flex-1">
-                                    in #alerts, now
-                                </span>
-                                <SlackIcon className="size-4" />
+                <div className="light bg-card text-foreground relative flex max-w-[460px] gap-4 rounded-2xl p-[22px]">
+                    <span className="dark bg-background flex size-[42px] shrink-0 items-center justify-center rounded-lg">
+                        <LogoMark />
+                    </span>
+                    <span className="flex flex-1 flex-col gap-1">
+                        <span className="flex items-center gap-1.5 text-[15px]">
+                            <b className="font-semibold">Uptime</b>
+                            <span className="text-muted-foreground flex-1">
+                                in #alerts, now
                             </span>
-                            <span className="text-[17px] leading-snug">
-                                shop.example.com is down: HTTP 503
-                            </span>
+                            <SlackIcon className="size-4" />
                         </span>
-                    </div>
+                        <span className="text-[17px] leading-snug">
+                            shop.example.com is down: HTTP 503
+                        </span>
+                    </span>
                 </div>
             </aside>
         </div>
