@@ -5,12 +5,21 @@ import { db } from "../db.ts";
 import { HeartbeatStatus } from "../generated/enums.ts";
 import { resolveIncidents } from "../monitor.ts";
 
+/** How many recent reports the list of heartbeats shows for each one. */
+const LISTED_RECORDS = 30;
+
 export const heartbeats = Router();
 
 heartbeats.get("/heartbeat", requireAuth, async (req, res) => {
     res.json(
         await db.heartbeat.findMany({
             where: { ...ownedBy(req), orgId: req.orgId },
+            include: {
+                HeartbeatRecord: {
+                    orderBy: { timestamp: "desc" },
+                    take: LISTED_RECORDS,
+                },
+            },
         }),
     );
 });
