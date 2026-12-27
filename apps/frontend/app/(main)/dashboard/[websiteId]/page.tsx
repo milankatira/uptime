@@ -21,7 +21,7 @@ import {
     shortUrl,
     timeAgo,
 } from "@/lib/format";
-import { ExternalLink, Pencil } from "lucide-react";
+import { ChevronRight, ExternalLink, Pencil } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -242,20 +242,21 @@ export default function WebsitePage() {
                             .slice(0, 5)}
                     />
                 ) : (
-                    <Panel className="text-muted-foreground px-5 py-4 text-sm">
+                    <Panel className="text-muted-foreground px-6 py-5 text-[15px]">
                         None so far.
                     </Panel>
                 )}
                 {errors.length > 0 && (
-                    <details className="mt-4 text-sm">
-                        <summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer transition-colors">
+                    <details className="group mt-1 text-sm">
+                        <summary className="text-muted-foreground hover:text-foreground flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 transition-colors [&::-webkit-details-marker]:hidden">
+                            <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
                             Latest failed checks
                         </summary>
-                        <Panel as="ul" className="mt-3">
+                        <Panel as="ul" className="mt-2">
                             {errors.slice(0, 10).map(({ timestamp }) => (
                                 <li
                                     key={timestamp}
-                                    className="flex justify-between gap-4 px-5 py-3"
+                                    className="flex justify-between gap-4 px-6 py-3.5"
                                 >
                                     <span>{formatDateTime(timestamp)}</span>
                                     <span className="text-muted-foreground">
@@ -268,13 +269,12 @@ export default function WebsitePage() {
                 )}
             </Section>
 
-            <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t pt-6">
-                <p className="text-muted-foreground text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t pt-6">
+                <p className="text-muted-foreground text-[15px]">
                     Stop checks and alerts, and remove it from your dashboard.
                 </p>
                 <Button
-                    variant="outline"
-                    className="text-destructive"
+                    variant="destructive-outline"
                     onClick={() => setDeleting(true)}
                 >
                     Stop monitoring
