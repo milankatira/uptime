@@ -102,28 +102,36 @@ export function Row({
     href,
     title,
     meta,
+    down = false,
     children,
 }: {
     href: string;
     title: string;
     meta: React.ReactNode;
+    /** Tints the row, for things that need attention. */
+    down?: boolean;
     children?: React.ReactNode;
 }) {
     return (
-        <li className="group hover:bg-accent/40 focus-within:bg-accent/40 relative flex items-center gap-4 px-5 py-4 transition-colors first:rounded-t-xl last:rounded-b-xl sm:gap-6">
-            <div className="min-w-0 flex-1">
+        <li
+            className={cn(
+                "group hover:bg-accent/60 has-focus-visible:bg-accent/60 relative flex items-center gap-x-6 gap-y-3 px-4 py-4 transition-colors sm:px-6 sm:py-[18px]",
+                down && "bg-destructive-soft",
+            )}
+        >
+            <div className="min-w-0 flex-[1_1_200px]">
                 <Link
                     href={href}
-                    className="line-clamp-2 font-medium break-words after:absolute sm:line-clamp-1 after:inset-0"
+                    className="line-clamp-2 font-medium break-words after:absolute after:inset-0 sm:line-clamp-1"
                 >
                     {title}
                 </Link>
-                <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
+                <div className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[13px]">
                     {meta}
                 </div>
             </div>
             {children}
-            <ChevronRight className="text-muted-foreground/60 group-hover:text-foreground -mr-1 size-4 shrink-0 transition-[color,translate] group-hover:translate-x-0.5" />
+            <ChevronRight className="text-faint group-hover:text-foreground -mr-1 size-4 shrink-0 transition-[color,translate] group-hover:translate-x-0.5" />
         </li>
     );
 }
