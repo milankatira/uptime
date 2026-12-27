@@ -10,7 +10,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { forgetLoaded, useLoad } from "@/hooks/useLoad";
 import { useApi } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { formatDateTime, formatSeconds } from "@/lib/format";
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -21,6 +20,7 @@ import {
     isOpen,
     type Incident,
 } from "../incident";
+import { RecentChecks } from "./recent-checks";
 import { Timeline, type TimelineEntry } from "./timeline";
 
 const ConfirmDialog = dynamic(() =>
@@ -74,13 +74,13 @@ export default function IncidentPage() {
             back={back}
             title={incidentTitle(data)}
             description={
-                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                <div className="flex flex-wrap gap-x-3.5 gap-y-1">
                     <IncidentStatus status={data.status} />
-                    <span>Started {formatDateTime(data.date)}</span>
-                    {data.duration > 0 && (
-                        <span>Lasted {formatSeconds(data.duration)}</span>
+                    {isOpen(data) && data.errorCode === "WEBSITE_DOWN" && (
+                        <span>
+                            Closes on its own when the website responds again.
+                        </span>
                     )}
-                    {data.cause && <span>Cause: {data.cause}</span>}
                 </div>
             }
             actions={
@@ -108,11 +108,7 @@ export default function IncidentPage() {
                 </>
             }
         >
-            {isOpen(data) && data.errorCode === "WEBSITE_DOWN" && (
-                <p className="text-muted-foreground mb-8 text-sm">
-                    This closes on its own when the website responds again.
-                </p>
-            )}
+            {isOpen(data) && data.websiteId && <RecentChecks incident={data} />}
             <Section title="Timeline">
                 <Timeline entries={data.Timeline} />
                 <form
