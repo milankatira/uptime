@@ -2,6 +2,14 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* The menu shows only icons, never on phones. See hooks/useFolded.ts. */
+@custom-variant folded {
+    @media (width >= 48rem) {
+        &:where([data-sidebar="folded"] *) {
+            @slot;
+        }
+    }
+}
 
 /*
  * Neutral surfaces with one job for each color: green is up, coral is down and
@@ -40,6 +48,9 @@
     --edge: rgb(12 14 18 / 0.14);
     --glow: rgb(20 160 110 / 0.26);
     --glow-down: rgb(240 96 60 / 0.24);
+    --frame: rgb(255 255 255 / 0.9);
+    --frame-base: rgb(12 14 18 / 0.035);
+    --frame-lit: rgb(12 14 18 / 0.2);
     --glass-line: rgb(12 14 18 / 0.11);
     --glass: linear-gradient(
         180deg,
@@ -49,7 +60,9 @@
     --shadow: 0 40px 100px rgb(12 14 18 / 0.14);
 }
 
-.dark {
+/* The public status page keeps its own theme. See hooks/useChoice.ts. */
+.dark,
+[data-status-theme="dark"] .status-theme {
     color-scheme: dark;
     --background: #08090b;
     --foreground: #f5f6f7;
@@ -75,6 +88,9 @@
     --edge: rgb(255 255 255 / 0.16);
     --glow: rgb(79 199 154 / 0.3);
     --glow-down: rgb(255 122 92 / 0.3);
+    --frame: rgb(255 255 255 / 0.1);
+    --frame-base: rgb(255 255 255 / 0.03);
+    --frame-lit: rgb(255 255 255 / 0.5);
     --glass-line: rgb(255 255 255 / 0.2);
     --glass: linear-gradient(
         180deg,
@@ -183,6 +199,31 @@
     box-shadow:
         var(--shadow),
         inset 0 1px 0 rgb(255 255 255 / 0.28);
+}
+
+/* The same glass as a thin frame. Its border fades from the lit top edge. */
+@utility glass-frame {
+    position: relative;
+    background:
+        linear-gradient(180deg, var(--frame), transparent 420px),
+        var(--frame-base);
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1px;
+        background: linear-gradient(
+            180deg,
+            var(--frame-lit),
+            var(--glass-line) 90px,
+            var(--border)
+        );
+        mask:
+            linear-gradient(#000 0 0) content-box exclude,
+            linear-gradient(#000 0 0);
+        pointer-events: none;
+    }
 }
 
 /* See components/landing/reveal.tsx. */

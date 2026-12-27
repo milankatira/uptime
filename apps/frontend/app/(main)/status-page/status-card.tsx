@@ -9,7 +9,7 @@ import type { Website } from "../dashboard/website-row";
 
 const SHOWN_CHECKS = 10;
 
-/** A small copy of the public page, which is always light, and its link. */
+/** A small copy of the public page, in its usual light theme, and its link. */
 export function StatusCard({ website }: { website: Website }) {
     const { id, ticks, uptimePercentage } = website;
     const name = shortUrl(website.url);

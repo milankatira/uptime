@@ -1,4 +1,10 @@
 "use client";
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { useFolded } from "@/hooks/useFolded";
 import { cn } from "@/lib/utils";
 import {
     CircleAlert,
@@ -39,34 +45,63 @@ const GROUPS = [
     },
 ];
 
+/** Text that fades out as the menu folds. Screen readers still read it. */
+export const fades =
+    "transition-opacity duration-150 folded:opacity-0 motion-reduce:transition-none";
+
+/** Names an icon while the menu is folded. */
+export function FoldedTooltip({
+    label,
+    children,
+}: {
+    label: string;
+    children: React.ReactNode;
+}) {
+    const folded = useFolded();
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>{children}</TooltipTrigger>
+            {folded && <TooltipContent side="right">{label}</TooltipContent>}
+        </Tooltip>
+    );
+}
+
 export function SideNavigation({ openIncidents }: { openIncidents: number }) {
     const pathname = usePathname();
     return (
         <nav aria-label="Main" className="flex flex-col gap-4.5">
             {GROUPS.map((group) => (
                 <div key={group.label} className="flex flex-col gap-0.5">
-                    <p className="text-faint mb-1.5 px-3 text-[13px]">
-                        {group.label}
+                    <p className="text-faint after:bg-border relative mb-1.5 px-3 text-[13px] whitespace-nowrap after:absolute after:inset-x-3 after:top-1/2 after:h-px after:opacity-0 after:transition-opacity folded:after:opacity-100">
+                        <span className={fades}>{group.label}</span>
                     </p>
                     {group.links.map(({ label, href, icon: Icon }) => {
                         const active = pathname.startsWith(href);
                         return (
-                            <Link
-                                key={href}
-                                href={href}
-                                aria-current={active ? "page" : undefined}
-                                className={cn(
-                                    "text-muted-foreground hover:bg-accent/60 hover:text-foreground flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-[15px] transition-colors",
-                                    active &&
-                                        "bg-accent text-foreground font-medium",
-                                )}
-                            >
-                                <Icon className="size-[17px] shrink-0" />
-                                <span className="flex-1">{label}</span>
-                                {href === "/incidents" && (
-                                    <OpenCount count={openIncidents} />
-                                )}
-                            </Link>
+                            <FoldedTooltip key={href} label={label}>
+                                <Link
+                                    href={href}
+                                    aria-current={active ? "page" : undefined}
+                                    className={cn(
+                                        "text-muted-foreground hover:bg-accent/60 hover:text-foreground relative flex min-h-11 items-center gap-3 rounded-[10px] px-[13.5px] text-[15px] transition-colors",
+                                        active &&
+                                            "bg-success-soft hover:bg-success-soft text-foreground [&>svg]:text-success font-medium",
+                                    )}
+                                >
+                                    <Icon className="size-[17px] shrink-0" />
+                                    <span
+                                        className={cn(
+                                            "flex-1 whitespace-nowrap",
+                                            fades,
+                                        )}
+                                    >
+                                        {label}
+                                    </span>
+                                    {href === "/incidents" && (
+                                        <OpenCount count={openIncidents} />
+                                    )}
+                                </Link>
+                            </FoldedTooltip>
                         );
                     })}
                 </div>
@@ -105,7 +140,7 @@ export function PhoneNavigation({ openIncidents }: { openIncidents: number }) {
 function OpenCount({ count }: { count: number }) {
     if (!count) return null;
     return (
-        <span className="bg-destructive-soft text-destructive min-w-[22px] rounded-full px-1.5 text-center text-[13px] leading-[22px] font-medium tabular-nums">
+        <span className="bg-destructive-soft text-destructive folded:absolute folded:top-0.5 folded:right-0.5 folded:min-w-[18px] folded:px-1 folded:text-[11px] folded:leading-[18px] min-w-[22px] rounded-full px-1.5 text-center text-[13px] leading-[22px] font-medium tabular-nums">
             {count}
             <span className="sr-only"> open</span>
         </span>
