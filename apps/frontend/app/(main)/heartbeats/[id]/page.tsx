@@ -6,7 +6,7 @@ import {
     Panel,
     Section,
 } from "@/components/page";
-import { HistoryBars } from "@/components/status";
+import { HistoryBars, Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { API_BACKEND_URL } from "@/config";
 import { useLoad } from "@/hooks/useLoad";
@@ -23,6 +23,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { HeartbeatStatus, type HeartbeatState } from "../heartbeat-status";
+import { reportBars, SHOWN_REPORTS, type Report } from "../reports";
 
 interface Heartbeat {
     name: string;
@@ -30,14 +31,8 @@ interface Heartbeat {
     gracePeriod: number;
     status: HeartbeatState;
     /** Newest first. */
-    HeartbeatRecord: {
-        id: string;
-        status: HeartbeatState;
-        timestamp: string;
-    }[];
+    HeartbeatRecord: Report[];
 }
-
-const SHOWN_REPORTS = 40;
 
 export default function HeartbeatPage() {
     const id = String(useParams().id);
@@ -78,20 +73,17 @@ export default function HeartbeatPage() {
     const reports = data.HeartbeatRecord;
     const link = (status: string) =>
         `${API_BACKEND_URL}/api/v1/heartbeat/${status}/${id}`;
-    const example = `if ./backup.sh; then
-  curl "${link("up")}"
-else
-  curl "${link("down")}"
-fi`;
     return (
         <Page
             back={back}
             title={data.name}
             description={
-                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                <div className="flex flex-wrap gap-x-3.5 gap-y-1">
                     <HeartbeatStatus status={data.status} />
-                    <span>Runs {formatEvery(data.interval)}</span>
-                    <span>Allowed delay {formatSeconds(data.gracePeriod)}</span>
+                    <span>
+                        Runs {formatEvery(data.interval)}, allowed delay{" "}
+                        {formatSeconds(data.gracePeriod)}
+                    </span>
                 </div>
             }
             actions={
@@ -100,66 +92,98 @@ fi`;
                 </Button>
             }
         >
-            <Section
-                title="Links"
-                description="Call these from your job. They need no sign-in, so keep them private."
-            >
-                <Panel className="divide-y">
-                    <LinkRow label="When it works" url={link("up")} />
-                    <LinkRow label="When it fails" url={link("down")} />
-                </Panel>
-                <pre
-                    tabIndex={0}
-                    className="bg-muted text-muted-foreground mt-3 overflow-x-auto rounded-lg p-4 text-xs"
-                >
-                    {example}
-                </pre>
-            </Section>
+            <Panel className="flex flex-col gap-3.5 px-4 py-6 sm:px-6">
+                <HistoryBars
+                    bars={reportBars(reports)}
+                    length={SHOWN_REPORTS}
+                    className="h-18 gap-1 sm:h-22 sm:gap-1.5"
+                />
+                <div className="text-muted-foreground flex justify-between text-sm">
+                    <span>{SHOWN_REPORTS} reports ago</span>
+                    <span>Now</span>
+                </div>
+            </Panel>
 
-            <Section title="Reports">
-                {reports.length ? (
-                    <>
-                        <Panel className="mb-3 p-5">
-                            <HistoryBars
-                                length={SHOWN_REPORTS}
-                                bars={reports
-                                    .slice(0, SHOWN_REPORTS)
-                                    .reverse()
-                                    .map((report) => ({
-                                        good: report.status !== "DOWN",
-                                        title: `${report.status === "DOWN" ? "Down" : "Up"}, ${formatDateTime(report.timestamp)}`,
-                                    }))}
+            <div className="flex flex-wrap items-start gap-x-6 gap-y-8">
+                <div className="flex min-w-0 flex-[3_1_300px] flex-col gap-6 sm:flex-[3_1_440px]">
+                    <Section title="Links">
+                        <Panel as="ul">
+                            <LinkRow
+                                label="When it works"
+                                tone="good"
+                                url={link("up")}
+                            />
+                            <LinkRow
+                                label="When it fails"
+                                tone="bad"
+                                url={link("down")}
                             />
                         </Panel>
-                        <Panel as="ul">
-                            {reports.slice(0, 10).map((report) => (
-                                <li
-                                    key={report.id}
-                                    className="flex items-center justify-between gap-4 px-5 py-3 text-sm"
-                                >
-                                    <HeartbeatStatus status={report.status} />
-                                    <span
-                                        className="text-muted-foreground"
-                                        title={formatDateTime(report.timestamp)}
+                        <p className="text-muted-foreground text-sm">
+                            These links need no sign-in, so keep them private.
+                        </p>
+                    </Section>
+                    <pre
+                        tabIndex={0}
+                        aria-label="Example script"
+                        className="bg-card text-muted-foreground rounded-xl border p-6 text-[13px] leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap"
+                    >
+                        {"if ./backup.sh; then\n  curl "}
+                        <span className="text-success">
+                            &quot;{link("up")}&quot;
+                        </span>
+                        {"\nelse\n  curl "}
+                        <span className="text-destructive">
+                            &quot;{link("down")}&quot;
+                        </span>
+                        {"\nfi"}
+                    </pre>
+                </div>
+                <div className="min-w-0 flex-[2_1_280px]">
+                    <Section title="Reports">
+                        {reports.length ? (
+                            <Panel as="ul">
+                                {reports.slice(0, 8).map((report) => (
+                                    <li
+                                        key={report.id}
+                                        className="flex items-center justify-between gap-4 px-6 py-3.5 text-sm"
                                     >
-                                        {timeAgo(report.timestamp)}
-                                    </span>
-                                </li>
-                            ))}
-                        </Panel>
-                    </>
-                ) : (
-                    <Panel className="text-muted-foreground px-5 py-4 text-sm">
-                        Nothing yet. Reports show up here once your job calls a
-                        link.
-                    </Panel>
-                )}
-            </Section>
+                                        <HeartbeatStatus
+                                            status={report.status}
+                                        />
+                                        <span
+                                            className="text-muted-foreground"
+                                            title={formatDateTime(
+                                                report.timestamp,
+                                            )}
+                                        >
+                                            {timeAgo(report.timestamp)}
+                                        </span>
+                                    </li>
+                                ))}
+                            </Panel>
+                        ) : (
+                            <Panel className="text-muted-foreground px-6 py-5 text-[15px]">
+                                Nothing yet. Reports show up here once your job
+                                calls a link.
+                            </Panel>
+                        )}
+                    </Section>
+                </div>
+            </div>
         </Page>
     );
 }
 
-function LinkRow({ label, url }: { label: string; url: string }) {
+function LinkRow({
+    label,
+    tone,
+    url,
+}: {
+    label: string;
+    tone: "good" | "bad";
+    url: string;
+}) {
     const [copied, setCopied] = useState(false);
 
     async function copy() {
@@ -173,10 +197,10 @@ function LinkRow({ label, url }: { label: string; url: string }) {
     }
 
     return (
-        <div className="flex items-center gap-4 px-5 py-4">
-            <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{label}</p>
-                <code className="text-muted-foreground mt-1 block text-xs break-all">
+        <li className="flex flex-wrap items-center gap-4 px-6 py-5">
+            <div className="min-w-0 flex-[1_1_220px]">
+                <Status tone={tone}>{label}</Status>
+                <code className="text-muted-foreground mt-1.5 block text-[13px] break-all">
                     {url}
                 </code>
             </div>
@@ -188,6 +212,6 @@ function LinkRow({ label, url }: { label: string; url: string }) {
                 {copied ? <Check /> : <Copy />}
                 {copied ? "Copied" : "Copy"}
             </Button>
-        </div>
+        </li>
     );
 }
