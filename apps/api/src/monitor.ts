@@ -1,3 +1,4 @@
+import type { Readable } from "node:stream";
 import axios from "axios";
 import { alertUser } from "./alerts.ts";
 import { checkCertificate } from "./certificates.ts";
@@ -18,6 +19,7 @@ const RETENTION_MS =
     (Number(process.env.TICK_RETENTION_DAYS) || 30) * 86_400_000;
 const MAX_TIMEOUT_MS = 30_000;
 const MAX_CONCURRENT = 50;
+const MAX_SEARCHED_BYTES = 5_000_000;
 /** Failed checks in a row before we alert, so one network blip stays quiet. */
 const FAILURES_BEFORE_ALERT = 2;
 const CERTIFICATE_CHECK_MS = 12 * 3_600_000;
@@ -148,7 +150,7 @@ async function check(entry: Monitored) {
     const { site } = entry;
     const start = Date.now();
     const failure = await probe(
-        site.url,
+        site,
         Math.min(site.interval * 1000, MAX_TIMEOUT_MS),
     );
     pendingTicks.push({
@@ -177,11 +179,14 @@ async function checkCertificateIfDue(entry: Monitored) {
     if (updated && entry.site === site) entry.site = updated;
 }
 
-/** Requests a URL without downloading its body. Returns null when it is up. */
-async function probe(url: string, timeoutMs: number): Promise<string | null> {
+/**
+ * Requests a site and returns why it counts as down, or null when it is up.
+ * Its body is only downloaded to look for text the owner asked for.
+ */
+async function probe(site: Website, timeoutMs: number): Promise<string | null> {
     try {
-        assertPublicHost(new URL(url).hostname);
-        const response = await axios.get(url, {
+        assertPublicHost(new URL(site.url).hostname);
+        const response = await axios.get<Readable>(site.url, {
             lookup: publicLookup as any,
             beforeRedirect: (options) => assertPublicHost(options.hostname),
             proxy: false,
@@ -190,12 +195,37 @@ async function probe(url: string, timeoutMs: number): Promise<string | null> {
             responseType: "stream",
             validateStatus: () => true,
         });
+        if (response.status >= 400) {
+            response.data.destroy();
+            return `HTTP ${response.status}`;
+        }
+        if (site.keyword && !(await contains(response.data, site.keyword))) {
+            return `The page doesn't contain “${site.keyword}”`;
+        }
         response.data.destroy();
-        return response.status >= 400 ? `HTTP ${response.status}` : null;
+        return null;
     } catch (error: any) {
         if (axios.isCancel(error)) return `No response in ${timeoutMs / 1000}s`;
         return error?.message || "Request failed";
     }
+}
+
+/** Searches a page as it arrives, so a large one never fills the memory. */
+async function contains(body: Readable, text: string) {
+    const wanted = text.toLowerCase();
+    const decoder = new TextDecoder();
+    let recent = "";
+    let bytes = 0;
+    // Leaving the loop early also ends the download.
+    for await (const chunk of body) {
+        recent += decoder.decode(chunk, { stream: true }).toLowerCase();
+        if (recent.includes(wanted)) return true;
+        // The text may be split between two chunks.
+        recent = recent.slice(-wanted.length);
+        bytes += chunk.length;
+        if (bytes > MAX_SEARCHED_BYTES) break;
+    }
+    return false;
 }
 
 const openDowntime = {

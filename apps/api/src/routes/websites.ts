@@ -12,6 +12,7 @@ import { monitoredUrlError } from "../publicAddress.ts";
 
 const MIN_INTERVAL = 30;
 const MAX_INTERVAL = 86_400;
+const MAX_KEYWORD = 200;
 /** Enough checks to fill the dashboard's 30 minute chart. */
 const RECENT_TICKS = 60;
 
@@ -38,7 +39,22 @@ function parseWebsite(body: any) {
     }
     const urlError = monitoredUrlError(url);
     if (urlError) throw new HttpError(400, urlError);
-    return { url: String(url), interval };
+    // Left out means unchanged, and empty means no longer needed.
+    const keyword = body?.keyword;
+    if (keyword != null && typeof keyword !== "string") {
+        throw new HttpError(400, "Required text must be text");
+    }
+    if (keyword && keyword.length > MAX_KEYWORD) {
+        throw new HttpError(
+            400,
+            `Required text can be up to ${MAX_KEYWORD} characters`,
+        );
+    }
+    return {
+        url: String(url),
+        interval,
+        keyword: keyword === undefined ? undefined : keyword?.trim() || null,
+    };
 }
 
 async function findWebsite(req: Request) {

@@ -36,6 +36,8 @@ model Website {
   interval              Int           @default(60)
   ticks                 WebsiteTick[]
   disabled              Boolean       @default(false)
+  /// Text the page must contain to count as up.
+  keyword               String?
   certificateExpiresAt  DateTime?
   /// The last warning sent, as days before it expires.
   certificateWarnedDays Int?
