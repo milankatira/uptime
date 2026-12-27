@@ -25,7 +25,7 @@ export function LandingHeader() {
                 className={cn(
                     "mx-auto flex h-16 items-center justify-between gap-5 rounded-full border px-4 transition-[max-width,background-color,border-color,box-shadow] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] sm:pr-3 sm:pl-5",
                     floating
-                        ? "bg-background/75 border-border max-w-[1000px] shadow-lg shadow-black/10 backdrop-blur-xl backdrop-saturate-150"
+                        ? "bg-background/90 border-border max-w-[1000px] shadow-lg shadow-black/10 backdrop-blur-xl backdrop-saturate-150"
                         : "max-w-[1200px] border-transparent",
                 )}
             >
