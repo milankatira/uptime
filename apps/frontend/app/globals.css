@@ -48,9 +48,6 @@
     --edge: rgb(12 14 18 / 0.14);
     --glow: rgb(20 160 110 / 0.26);
     --glow-down: rgb(240 96 60 / 0.24);
-    --frame: rgb(255 255 255 / 0.9);
-    --frame-base: rgb(12 14 18 / 0.035);
-    --frame-lit: rgb(12 14 18 / 0.2);
     --glass-line: rgb(12 14 18 / 0.11);
     --glass: linear-gradient(
         180deg,
@@ -88,9 +85,6 @@
     --edge: rgb(255 255 255 / 0.16);
     --glow: rgb(79 199 154 / 0.3);
     --glow-down: rgb(255 122 92 / 0.3);
-    --frame: rgb(255 255 255 / 0.1);
-    --frame-base: rgb(255 255 255 / 0.03);
-    --frame-lit: rgb(255 255 255 / 0.5);
     --glass-line: rgb(255 255 255 / 0.2);
     --glass: linear-gradient(
         180deg,
@@ -199,31 +193,6 @@
     box-shadow:
         var(--shadow),
         inset 0 1px 0 rgb(255 255 255 / 0.28);
-}
-
-/* The same glass as a thin frame. Its border fades from the lit top edge. */
-@utility glass-frame {
-    position: relative;
-    background:
-        linear-gradient(180deg, var(--frame), transparent 420px),
-        var(--frame-base);
-    &::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        padding: 1px;
-        background: linear-gradient(
-            180deg,
-            var(--frame-lit),
-            var(--glass-line) 90px,
-            var(--border)
-        );
-        mask:
-            linear-gradient(#000 0 0) content-box exclude,
-            linear-gradient(#000 0 0);
-        pointer-events: none;
-    }
 }
 
 /* See components/landing/reveal.tsx. */

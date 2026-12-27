@@ -16,7 +16,7 @@ export default function MainLayout({
                     Skip to content
                 </a>
                 <Sidebar />
-                <main id="content" className="relative isolate min-w-0 flex-1">
+                <main id="content" className="min-w-0 flex-1">
                     {children}
                 </main>
             </div>

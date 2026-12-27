@@ -1,5 +1,4 @@
 "use client";
-import { Glass, Glow } from "@/components/glass";
 import { Italic } from "@/components/italic";
 import {
     Empty,
@@ -194,35 +193,30 @@ function Overview({
 
     return (
         <>
-            <Glow down={websites.some(isDown)} />
-            <Glass>
-                <Stats>
-                    <Stat label="Average uptime">
-                        {checked.length
-                            ? formatPercent(
-                                  mean(
-                                      checked.map(
-                                          (site) => site.uptimePercentage,
-                                      ),
-                                  ),
-                              )
-                            : "–"}
-                    </Stat>
-                    <Stat label="Average response">
-                        {responses.length
-                            ? `${Math.round(mean(responses))} ms`
-                            : "–"}
-                    </Stat>
-                    <Stat label="Open incidents">{open.length}</Stat>
-                    <Stat label="Jobs reporting">
-                        {!heartbeats
-                            ? "–"
-                            : heartbeats.length
-                              ? `${heartbeats.filter((job) => job.status === "UP").length} of ${heartbeats.length} up`
-                              : "None yet"}
-                    </Stat>
-                </Stats>
-            </Glass>
+            <Stats>
+                <Stat label="Average uptime">
+                    {checked.length
+                        ? formatPercent(
+                              mean(
+                                  checked.map((site) => site.uptimePercentage),
+                              ),
+                          )
+                        : "–"}
+                </Stat>
+                <Stat label="Average response">
+                    {responses.length
+                        ? `${Math.round(mean(responses))} ms`
+                        : "–"}
+                </Stat>
+                <Stat label="Open incidents">{open.length}</Stat>
+                <Stat label="Jobs reporting">
+                    {!heartbeats
+                        ? "–"
+                        : heartbeats.length
+                          ? `${heartbeats.filter((job) => job.status === "UP").length} of ${heartbeats.length} up`
+                          : "None yet"}
+                </Stat>
+            </Stats>
 
             <Section
                 title="Websites"
@@ -236,22 +230,17 @@ function Overview({
                     )
                 }
             >
-                <Glass>
-                    {shown.length ? (
-                        <Panel as="ul">
-                            {shown.map((website) => (
-                                <WebsiteRow
-                                    key={website.id}
-                                    website={website}
-                                />
-                            ))}
-                        </Panel>
-                    ) : (
-                        <Empty title="No matches">
-                            No websites match “{search.trim()}”.
-                        </Empty>
-                    )}
-                </Glass>
+                {shown.length ? (
+                    <Panel as="ul">
+                        {shown.map((website) => (
+                            <WebsiteRow key={website.id} website={website} />
+                        ))}
+                    </Panel>
+                ) : (
+                    <Empty title="No matches">
+                        No websites match “{search.trim()}”.
+                    </Empty>
+                )}
             </Section>
 
             <div className="flex flex-wrap gap-6">
@@ -268,9 +257,7 @@ function Overview({
                                 </Link>
                             }
                         >
-                            <Glass>
-                                <IncidentList incidents={open.slice(0, 3)} />
-                            </Glass>
+                            <IncidentList incidents={open.slice(0, 3)} />
                         </Section>
                     </div>
                 )}
