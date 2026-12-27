@@ -3,6 +3,7 @@ import { AlertFlow } from "./alert-flow";
 import { HeartbeatCode } from "./heartbeat-code";
 import { IncidentTimeline } from "./incident-timeline";
 import { ResponseDemo } from "./response-demo";
+import { TeamAlerts } from "./team-alerts";
 
 export function Features() {
     return (
@@ -17,6 +18,7 @@ export function Features() {
                 <HeartbeatCode />
                 <AlertFlow />
                 <IncidentTimeline />
+                <TeamAlerts />
             </div>
         </LandingSection>
     );
