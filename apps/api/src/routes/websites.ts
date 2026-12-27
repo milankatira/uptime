@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
 import {
     allowedFor,
     currentUser,
@@ -39,6 +39,18 @@ function parseWebsite(body: any) {
     const urlError = monitoredUrlError(url);
     if (urlError) throw new HttpError(400, urlError);
     return { url: String(url), interval };
+}
+
+async function findWebsite(req: Request) {
+    const site = await db.website.findFirst({
+        where: {
+            id: String(req.params.id),
+            disabled: false,
+            ...allowedFor(req),
+        },
+    });
+    if (!site) throw new HttpError(404, "Website not found");
+    return site;
 }
 
 export const websites = Router();
@@ -86,15 +98,18 @@ websites.post("/website", requireAuth, async (req, res) => {
 
 websites.put("/website/:id", requireAuth, async (req, res) => {
     const data = parseWebsite(req.body);
-    const [site] = await db.website.updateManyAndReturn({
-        where: {
-            id: String(req.params.id),
-            disabled: false,
-            ...allowedFor(req),
+    const before = await findWebsite(req);
+    const site = await db.website.update({
+        where: { id: before.id },
+        data: {
+            ...data,
+            // Another address has another certificate.
+            ...(data.url !== before.url && {
+                certificateExpiresAt: null,
+                certificateWarnedDays: null,
+            }),
         },
-        data,
     });
-    if (!site) throw new HttpError(404, "Website not found");
     monitorSite(site);
     res.json(site);
 });
@@ -175,4 +190,9 @@ websites.get("/website/error-graph", requireAuth, async (req, res) => {
             status,
         })),
     );
+});
+
+/** Its settings. Last, so it doesn't catch the fixed paths above. */
+websites.get("/website/:id", requireAuth, async (req, res) => {
+    res.json(await findWebsite(req));
 });
