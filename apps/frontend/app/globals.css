@@ -116,6 +116,7 @@
     --color-destructive: var(--destructive);
     --color-no-data: var(--no-data);
     --color-faint: var(--faint);
+    --color-edge: var(--edge);
     --color-success-soft: var(--success-soft);
     --color-destructive-soft: var(--destructive-soft);
     --color-destructive-line: var(--destructive-line);

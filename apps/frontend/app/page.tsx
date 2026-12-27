@@ -1,5 +1,6 @@
 import { LandingHeader } from "@/components/landing/header";
 import { Hero } from "@/components/landing/hero";
+import { HeroDemo } from "@/components/landing/hero-demo";
 import { SmoothScroll } from "@/components/landing/smooth-scroll";
 
 export default function HomePage() {
@@ -8,7 +9,9 @@ export default function HomePage() {
             <SmoothScroll />
             <LandingHeader />
             <main>
-                <Hero />
+                <Hero>
+                    <HeroDemo />
+                </Hero>
             </main>
         </>
     );
