@@ -6,12 +6,17 @@ type Props = React.ComponentProps<typeof ClerkProvider>;
 /** Makes Clerk's screens look like ours. The shadcn theme uses our colors. */
 export const appearance: Props["appearance"] = {
     theme: shadcn,
-    variables: { borderRadius: "0.75rem" },
+    // Puts Clerk's styles below Tailwind's, so the classes here win.
+    cssLayerName: "components",
+    variables: {
+        borderRadius: "0.75rem",
+        colorInput: "var(--background)",
+    },
     elements: {
         cardBox: "rounded-xl border shadow-none",
         popoverBox: "rounded-xl border shadow-xl",
         formButtonPrimary: "h-11 rounded-full text-sm",
-        formFieldInput: "h-12 rounded-lg text-[15px]",
+        formFieldInput: "h-12 max-h-none rounded-lg text-[15px]",
         socialButtonsBlockButton: "h-11 rounded-full",
     },
 };

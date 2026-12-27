@@ -23,7 +23,9 @@ export default function AuthLayout({
                 />
                 <div className="relative flex flex-col gap-3.5">
                     <p className="text-[52px] leading-[1.04] font-semibold tracking-[-0.04em]">
-                        Two failed checks, <Italic>one clear message</Italic>
+                        Two failed checks,
+                        <br />
+                        <Italic>one clear message</Italic>
                     </p>
                     <p className="text-muted-foreground max-w-[400px] text-[17px] leading-[1.55]">
                         You hear about it once, with the cause, on every channel
