@@ -227,6 +227,7 @@ export default function WebsitePage() {
                             points={windows.map((tick) => ({
                                 time: Date.parse(tick.windowStart),
                                 latency: tick.avgLatency,
+                                down: tick.status === "Bad",
                             }))}
                         />
                     ) : (
