@@ -47,7 +47,7 @@ export default function RootLayout({
                 <ClerkProvider appearance={{ theme: shadcn }}>
                     <ThemeProvider
                         attribute="class"
-                        defaultTheme="system"
+                        defaultTheme="dark"
                         disableTransitionOnChange
                     >
                         {children}
