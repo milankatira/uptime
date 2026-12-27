@@ -23,6 +23,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { HeartbeatState } from "../heartbeats/heartbeat-status";
 import { IncidentList, isOpen, type Incident } from "../incidents/incident";
+import { ComingUp } from "./coming-up";
 import { isDown, WebsiteRow, type Website } from "./website-row";
 
 // Loads when it is first opened.
@@ -204,26 +205,6 @@ function Overview({
                 </Stat>
             </Stats>
 
-            {open.length > 0 && (
-                <Section
-                    title="Needs attention"
-                    actions={
-                        open.length > 3 && (
-                            <Button variant="ghost" asChild>
-                                <Link href="/incidents">
-                                    See all {open.length}
-                                </Link>
-                            </Button>
-                        )
-                    }
-                >
-                    <IncidentList
-                        incidents={open.slice(0, 3)}
-                        className="border-destructive/40"
-                    />
-                </Section>
-            )}
-
             <Section
                 title="Websites"
                 actions={
@@ -248,6 +229,27 @@ function Overview({
                     </Empty>
                 )}
             </Section>
+
+            <div className="flex flex-wrap gap-6">
+                {open.length > 0 && (
+                    <div className="min-w-0 flex-[3_1_300px] sm:flex-[3_1_460px]">
+                        <Section
+                            title="Needs attention"
+                            actions={
+                                <Link
+                                    href="/incidents"
+                                    className="text-muted-foreground hover:text-foreground py-3 text-sm transition-colors"
+                                >
+                                    All incidents
+                                </Link>
+                            }
+                        >
+                            <IncidentList incidents={open.slice(0, 3)} />
+                        </Section>
+                    </div>
+                )}
+                <ComingUp className="min-w-0 flex-[2_1_300px]" />
+            </div>
         </>
     );
 }
