@@ -13,7 +13,7 @@ export default function TeamPage() {
     return (
         <Page
             title="Team"
-            description="Invite people to your organization and manage their roles."
+            description="Everyone here can see and change this organization's websites, jobs and incidents. Alerts go to whoever added them."
             actions={
                 organization && (
                     <Button
