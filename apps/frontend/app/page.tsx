@@ -1,3 +1,4 @@
+import { Closing } from "@/components/landing/closing";
 import { Features } from "@/components/landing/features";
 import { LandingHeader } from "@/components/landing/header";
 import { Hero } from "@/components/landing/hero";
@@ -22,6 +23,7 @@ export default function HomePage() {
                 <StatusPreview />
                 <Steps />
                 <Questions />
+                <Closing />
             </main>
         </>
     );
