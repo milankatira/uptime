@@ -46,11 +46,9 @@
     --destructive-line: rgb(201 58 28 / 0.35);
     --no-data: #d9dde3;
     --edge: rgb(12 14 18 / 0.14);
+    --bezel: #dfe3e8;
     --glow: rgb(20 160 110 / 0.26);
     --glow-down: rgb(240 96 60 / 0.24);
-    --frame: rgb(255 255 255 / 0.9);
-    --frame-base: rgb(12 14 18 / 0.035);
-    --frame-lit: rgb(12 14 18 / 0.2);
     --glass-line: rgb(12 14 18 / 0.11);
     --glass: linear-gradient(
         180deg,
@@ -86,11 +84,9 @@
     --destructive-line: rgb(255 122 92 / 0.38);
     --no-data: #2c3037;
     --edge: rgb(255 255 255 / 0.16);
+    --bezel: #212327;
     --glow: rgb(79 199 154 / 0.3);
     --glow-down: rgb(255 122 92 / 0.3);
-    --frame: rgb(255 255 255 / 0.1);
-    --frame-base: rgb(255 255 255 / 0.03);
-    --frame-lit: rgb(255 255 255 / 0.5);
     --glass-line: rgb(255 255 255 / 0.2);
     --glass: linear-gradient(
         180deg,
@@ -125,6 +121,7 @@
     --color-accent: var(--accent);
     --color-accent-foreground: var(--accent-foreground);
     --color-border: var(--border);
+    --color-bezel: var(--bezel);
     --color-input: var(--input);
     --color-ring: var(--ring);
     --color-success: var(--success);
@@ -201,28 +198,46 @@
         inset 0 1px 0 rgb(255 255 255 / 0.28);
 }
 
-/* The same glass as a thin frame. Its border fades from the lit top edge. */
+/* A wide sheet of glass. Its lit rim starts at the top and fades out below. */
 @utility glass-frame {
     position: relative;
-    background:
-        linear-gradient(180deg, var(--frame), transparent 420px),
-        var(--frame-base);
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--foreground) 6%, transparent),
+        transparent
+    );
     &::before {
         content: "";
         position: absolute;
         inset: 0;
         border-radius: inherit;
-        padding: 1px;
+        padding: 1.5px;
         background: linear-gradient(
             180deg,
-            var(--frame-lit),
-            var(--glass-line) 90px,
-            var(--border)
+            color-mix(in srgb, var(--foreground) 26%, transparent),
+            transparent 85%
         );
         mask:
             linear-gradient(#000 0 0) content-box exclude,
             linear-gradient(#000 0 0);
         pointer-events: none;
+    }
+}
+
+/* Leans back at the top of the page, and stands up as it scrolls. */
+@utility stand-up {
+    @supports (animation-timeline: scroll()) {
+        @media (width >= 48rem) and (prefers-reduced-motion: no-preference) {
+            transform-origin: 50% 100%;
+            animation: stand-up linear both;
+            animation-timeline: scroll(root);
+            animation-range: 0 420px;
+        }
+    }
+}
+@keyframes stand-up {
+    from {
+        transform: perspective(1400px) rotateX(9deg) scale(0.97);
     }
 }
 

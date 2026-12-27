@@ -18,20 +18,14 @@ export function LogoMark({ className }: { className?: string }) {
     );
 }
 
-export function Logo({
-    href,
-    nameClassName,
-}: {
-    href: string;
-    nameClassName?: string;
-}) {
+export function Logo({ href }: { href: string }) {
     return (
         <Link
             href={href}
             className="inline-flex min-h-11 items-center gap-2.5 text-lg font-semibold tracking-tight"
         >
             <LogoMark />
-            <span className={nameClassName}>Uptime</span>
+            Uptime
         </Link>
     );
 }

@@ -18,7 +18,7 @@ function TooltipContent({
                 data-slot="tooltip-content"
                 sideOffset={sideOffset}
                 className={cn(
-                    "bg-foreground text-background animate-in fade-in zoom-in-95 z-50 rounded-lg px-3 py-1.5 text-sm font-medium duration-100",
+                    "bg-foreground text-background pointer-events-none z-50 rounded-lg px-3 py-1.5 text-sm font-medium",
                     className,
                 )}
                 {...props}

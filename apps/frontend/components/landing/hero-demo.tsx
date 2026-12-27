@@ -55,8 +55,8 @@ export function HeroDemo() {
                 className={down ? undefined : "opacity-0"}
                 color="--glow-down"
             />
-            <div className="glass relative rounded-[clamp(24px,2.4vw,34px)] p-[clamp(8px,1.1vw,15px)]">
-                <div className="bg-background border-edge relative overflow-hidden rounded-2xl border">
+            <div className="stand-up glass-frame rounded-[24px] p-3 sm:rounded-[36px] sm:p-8">
+                <div className="bg-background border-bezel relative overflow-hidden rounded-[18px] border-4 shadow-[0_60px_100px_-50px_rgb(0_0_0/0.55)] sm:rounded-[20px] sm:border-[6px]">
                     <div className="bg-card text-muted-foreground flex h-12 items-center gap-2 border-b pr-1 pl-[18px] text-[13px]">
                         <i className="bg-no-data size-2.5 rounded-full" />
                         <i className="bg-no-data size-2.5 rounded-full" />

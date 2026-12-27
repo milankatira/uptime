@@ -1,3 +1,4 @@
+import { FoldButton } from "./fold-button";
 import { Sidebar } from "./sidebar";
 import { SignedIn } from "./signed-in";
 
@@ -16,7 +17,10 @@ export default function MainLayout({
                     Skip to content
                 </a>
                 <Sidebar />
-                <main id="content" className="relative isolate min-w-0 flex-1">
+                <main id="content" className="min-w-0 flex-1">
+                    <div className="hidden h-14 items-center px-3 pt-3 md:flex">
+                        <FoldButton />
+                    </div>
                     {children}
                 </main>
             </div>
