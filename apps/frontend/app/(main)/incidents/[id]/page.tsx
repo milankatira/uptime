@@ -1,10 +1,5 @@
 "use client";
-import {
-    LoadError,
-    LoadingRows,
-    Page,
-    Section,
-} from "@/components/page";
+import { LoadError, LoadingRows, Page, Section } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { forgetLoaded, useLoad } from "@/hooks/useLoad";
@@ -20,6 +15,7 @@ import {
     isOpen,
     type Incident,
 } from "../incident";
+import { Details } from "./details";
 import { RecentChecks } from "./recent-checks";
 import { Timeline, type TimelineEntry } from "./timeline";
 
@@ -102,45 +98,59 @@ export default function IncidentPage() {
                             Resolve
                         </Button>
                     )}
-                    <Button variant="outline" onClick={() => setDeleting(true)}>
+                    <Button
+                        variant="destructive-outline"
+                        onClick={() => setDeleting(true)}
+                    >
                         Delete
                     </Button>
                 </>
             }
         >
             {isOpen(data) && data.websiteId && <RecentChecks incident={data} />}
-            <Section title="Timeline">
-                <Timeline entries={data.Timeline} />
-                <form
-                    className="mt-4"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        void run(async () => {
-                            await api.post(`/incident/${id}/comment`, {
-                                comment: comment.trim(),
-                            });
-                            setComment("");
-                        });
-                    }}
-                >
-                    <Textarea
-                        aria-label="Comment"
-                        placeholder="Add a comment"
-                        rows={3}
-                        value={comment}
-                        onChange={(event) => setComment(event.target.value)}
-                    />
-                    <div className="mt-2 flex justify-end">
-                        <Button
-                            type="submit"
-                            variant="outline"
-                            disabled={busy || !comment.trim()}
+            <div className="flex flex-wrap items-start gap-x-10 gap-y-8">
+                <div className="min-w-0 flex-[3_1_300px] sm:flex-[3_1_440px]">
+                    <Section title="Timeline">
+                        <Timeline entries={data.Timeline} />
+                        <form
+                            className="mt-4"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                void run(async () => {
+                                    await api.post(`/incident/${id}/comment`, {
+                                        comment: comment.trim(),
+                                    });
+                                    setComment("");
+                                });
+                            }}
                         >
-                            Add comment
-                        </Button>
-                    </div>
-                </form>
-            </Section>
+                            <Textarea
+                                aria-label="Comment"
+                                placeholder="Add a comment"
+                                rows={3}
+                                value={comment}
+                                onChange={(event) =>
+                                    setComment(event.target.value)
+                                }
+                            />
+                            <div className="mt-2 flex justify-end">
+                                <Button
+                                    type="submit"
+                                    variant="outline"
+                                    disabled={busy || !comment.trim()}
+                                >
+                                    Add comment
+                                </Button>
+                            </div>
+                        </form>
+                    </Section>
+                </div>
+                <div className="min-w-0 flex-[2_1_280px]">
+                    <Section title="Details">
+                        <Details incident={data} />
+                    </Section>
+                </div>
+            </div>
 
             {deleting && (
                 <ConfirmDialog
