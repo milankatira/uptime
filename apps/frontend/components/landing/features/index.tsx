@@ -1,4 +1,5 @@
 import { LandingIntro, LandingSection } from "../section";
+import { AlertFlow } from "./alert-flow";
 import { HeartbeatCode } from "./heartbeat-code";
 import { ResponseDemo } from "./response-demo";
 
@@ -13,6 +14,7 @@ export function Features() {
             <div className="bg-border grid gap-px overflow-hidden rounded-3xl border lg:grid-cols-6">
                 <ResponseDemo />
                 <HeartbeatCode />
+                <AlertFlow />
             </div>
         </LandingSection>
     );

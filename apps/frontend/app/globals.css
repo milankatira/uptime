@@ -125,6 +125,8 @@
 @theme {
     /* A ring that spreads from something that is down right now. */
     --animate-live: live 2s ease-out infinite;
+    /* A pulse that travels along a path with pathLength="100". */
+    --animate-flow: flow 3.6s linear infinite;
     --animate-bar: bar 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 
     @keyframes live {
@@ -134,6 +136,14 @@
         50%,
         to {
             box-shadow: 0 0 0 6px transparent;
+        }
+    }
+    @keyframes flow {
+        from {
+            stroke-dashoffset: 14;
+        }
+        to {
+            stroke-dashoffset: -100;
         }
     }
     @keyframes bar {
