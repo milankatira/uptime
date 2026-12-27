@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -175,11 +176,16 @@ export function LoadingRows({ rows = 3 }: { rows?: number }) {
             className="animate-in fade-in fill-mode-backwards divide-y delay-200"
         >
             {Array.from({ length: rows }, (_, index) => (
-                <div key={index} className="flex h-[73px] items-center px-5">
-                    <div className="w-full animate-pulse space-y-2">
-                        <div className="bg-muted h-4 w-1/3 rounded" />
-                        <div className="bg-muted h-3 w-1/4 rounded" />
+                <div
+                    key={index}
+                    className="flex h-[83px] items-center gap-7 px-6"
+                >
+                    <div className="flex-1 space-y-2.5">
+                        <Skeleton className="h-4 w-2/3" />
+                        <Skeleton className="h-3 w-2/5" />
                     </div>
+                    <Skeleton className="hidden h-6 flex-2 sm:block" />
+                    <Skeleton className="h-4 w-12" />
                 </div>
             ))}
         </Panel>
