@@ -1,6 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { errorMessage } from "@/lib/errors";
 import { useState } from "react";
 
@@ -17,12 +18,12 @@ export function Field({
 }) {
     return (
         <div>
-            <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
+            <Label htmlFor={id} className="mb-2">
                 {label}
-            </label>
+            </Label>
             {children}
             {hint && (
-                <p className="text-muted-foreground mt-1.5 text-xs">{hint}</p>
+                <p className="text-muted-foreground mt-2 text-sm">{hint}</p>
             )}
         </div>
     );
@@ -69,7 +70,7 @@ export function FormDialog({
                         {error}
                     </p>
                 )}
-                <div className="flex justify-end gap-2 pt-1">
+                <div className="flex justify-end gap-2.5 pt-1">
                     <Button type="button" variant="outline" onClick={onClose}>
                         Cancel
                     </Button>
