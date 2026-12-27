@@ -1,5 +1,6 @@
 "use client";
 import { Field } from "@/components/form-dialog";
+import { Glass, Glow } from "@/components/glass";
 import { Panel } from "@/components/page";
 import { HistoryBars } from "@/components/status";
 import { Button } from "@/components/ui/button";
@@ -58,36 +59,43 @@ export function FirstVisit({
 
     return (
         <>
-            <Panel className="flex flex-col gap-8 p-6 sm:p-12">
-                <HistoryBars
-                    bars={[]}
-                    length={40}
-                    label=""
-                    className="h-22 gap-1 sm:gap-[5px]"
-                />
-                <form
-                    onSubmit={submit}
-                    className="grid items-end gap-3.5 md:grid-cols-[3fr_1fr_auto]"
-                >
-                    <Field id="url" label="Website address">
-                        <Input {...addressField} />
-                    </Field>
-                    <Field id="interval" label="Check every">
-                        <IntervalSelect />
-                    </Field>
-                    <Button type="submit" disabled={busy} className="h-12 px-6">
-                        {busy ? "Adding…" : "Start monitoring"}
-                    </Button>
-                    {error && (
-                        <p
-                            role="alert"
-                            className="text-destructive text-sm md:col-span-3"
+            <Glow />
+            <Glass>
+                <Panel className="flex flex-col gap-8 p-6 sm:p-12">
+                    <HistoryBars
+                        bars={[]}
+                        length={40}
+                        label=""
+                        className="h-22 gap-1 sm:gap-[5px]"
+                    />
+                    <form
+                        onSubmit={submit}
+                        className="grid items-end gap-3.5 md:grid-cols-[3fr_1fr_auto]"
+                    >
+                        <Field id="url" label="Website address">
+                            <Input {...addressField} />
+                        </Field>
+                        <Field id="interval" label="Check every">
+                            <IntervalSelect />
+                        </Field>
+                        <Button
+                            type="submit"
+                            disabled={busy}
+                            className="h-12 px-6"
                         >
-                            {error}
-                        </p>
-                    )}
-                </form>
-            </Panel>
+                            {busy ? "Adding…" : "Start monitoring"}
+                        </Button>
+                        {error && (
+                            <p
+                                role="alert"
+                                className="text-destructive text-sm md:col-span-3"
+                            >
+                                {error}
+                            </p>
+                        )}
+                    </form>
+                </Panel>
+            </Glass>
             <ul className="grid gap-4 md:grid-cols-3 md:gap-6">
                 {NEXT_STEPS.map(({ icon: Icon, title, text, href }) => (
                     <li key={href}>

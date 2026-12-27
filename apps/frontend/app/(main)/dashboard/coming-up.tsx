@@ -1,4 +1,5 @@
 "use client";
+import { Glass } from "@/components/glass";
 import { Panel, Section } from "@/components/page";
 import { useLoad } from "@/hooks/useLoad";
 import { formatWeekday } from "@/lib/format";
@@ -40,25 +41,27 @@ export function ComingUp({ className }: { className?: string }) {
                     </Link>
                 }
             >
-                <Panel as="ul">
-                    {planned.map(({ window, start }) => (
-                        <li
-                            key={window.id}
-                            className="flex items-center gap-4.5 px-4 py-[18px] sm:px-6"
-                        >
-                            <CalendarDays className="text-success size-[18px] shrink-0" />
-                            <div>
-                                <p className="font-medium">
-                                    {formatWeekday(start)},{" "}
-                                    {formatSlot(window.timeSlot)}
-                                </p>
-                                <p className="text-muted-foreground mt-1 text-[13px]">
-                                    {formatRepeat(window.repeat)}
-                                </p>
-                            </div>
-                        </li>
-                    ))}
-                </Panel>
+                <Glass>
+                    <Panel as="ul">
+                        {planned.map(({ window, start }) => (
+                            <li
+                                key={window.id}
+                                className="flex items-center gap-4.5 px-4 py-[18px] sm:px-6"
+                            >
+                                <CalendarDays className="text-success size-[18px] shrink-0" />
+                                <div>
+                                    <p className="font-medium">
+                                        {formatWeekday(start)},{" "}
+                                        {formatSlot(window.timeSlot)}
+                                    </p>
+                                    <p className="text-muted-foreground mt-1 text-[13px]">
+                                        {formatRepeat(window.repeat)}
+                                    </p>
+                                </div>
+                            </li>
+                        ))}
+                    </Panel>
+                </Glass>
             </Section>
         </div>
     );
