@@ -1,28 +1,26 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Show, SignInButton } from "@clerk/nextjs";
+import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 
-/** Opens the dashboard, or asks people to sign in first. */
-export function DashboardButton({
-    signedOutLabel,
+/**
+ * A link to sign in or up, which opens the dashboard for people who already
+ * have. It works before Clerk has loaded, so the page never waits for it.
+ */
+export function AccountLink({
+    href,
+    children,
     ...props
-}: { signedOutLabel: string } & Pick<
+}: { href: "/sign-in" | "/sign-up"; children: React.ReactNode } & Pick<
     React.ComponentProps<typeof Button>,
-    "size" | "variant"
+    "size" | "variant" | "className"
 >) {
+    const { isSignedIn } = useAuth();
     return (
-        <>
-            <Show when="signed-in">
-                <Button {...props} asChild>
-                    <Link href="/dashboard">Open dashboard</Link>
-                </Button>
-            </Show>
-            <Show when="signed-out">
-                <SignInButton fallbackRedirectUrl="/dashboard">
-                    <Button {...props}>{signedOutLabel}</Button>
-                </SignInButton>
-            </Show>
-        </>
+        <Button asChild {...props}>
+            <Link href={isSignedIn ? "/dashboard" : href}>
+                {isSignedIn ? "Open dashboard" : children}
+            </Link>
+        </Button>
     );
 }

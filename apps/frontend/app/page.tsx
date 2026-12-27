@@ -1,5 +1,6 @@
-import { DashboardButton } from "@/components/auth-buttons";
-import { Logo } from "@/components/logo";
+import { AccountLink } from "@/components/auth-buttons";
+import { LandingHeader } from "@/components/landing/header";
+import { SmoothScroll } from "@/components/landing/smooth-scroll";
 import { Panel } from "@/components/page";
 import { HistoryBars, Status } from "@/components/status";
 
@@ -35,13 +36,10 @@ const EXAMPLE = [
 
 export default function HomePage() {
     return (
-        <div className="mx-auto max-w-5xl px-4 sm:px-8">
-            <header className="flex h-20 items-center justify-between">
-                <Logo href="/" />
-                <DashboardButton variant="outline" signedOutLabel="Sign in" />
-            </header>
-
-            <main>
+        <>
+            <SmoothScroll />
+            <LandingHeader />
+            <main className="mx-auto max-w-[1200px] px-6">
                 <section className="py-16 sm:py-24">
                     <h1 className="max-w-2xl text-5xl leading-[1.08] font-medium tracking-tight sm:text-6xl">
                         Know when your website goes down
@@ -51,10 +49,9 @@ export default function HomePage() {
                         you an email, Slack or Discord message when one stops
                         responding.
                     </p>
-                    <DashboardButton
-                        size="lg"
-                        signedOutLabel="Start monitoring"
-                    />
+                    <AccountLink href="/sign-up" size="lg">
+                        Start for free
+                    </AccountLink>
                 </section>
 
                 <figure>
@@ -99,7 +96,7 @@ export default function HomePage() {
                 <span>Uptime</span>
                 <span>Website monitoring and alerts</span>
             </footer>
-        </div>
+        </>
     );
 }
 
