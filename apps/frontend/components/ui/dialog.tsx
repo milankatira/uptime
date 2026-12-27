@@ -1,5 +1,5 @@
 "use client";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Dialog as DialogPrimitive } from "radix-ui";
 import { X } from "lucide-react";
 
 /** A modal window with a title, closed by Escape, the backdrop or the X. */
