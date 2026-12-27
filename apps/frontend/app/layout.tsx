@@ -1,6 +1,6 @@
 import { Toaster } from "@/components/ui/sonner";
+import { appearance, localization } from "@/lib/clerk";
 import { ClerkProvider } from "@clerk/nextjs";
-import { shadcn } from "@clerk/themes";
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
@@ -43,8 +43,15 @@ export default function RootLayout({
             suppressHydrationWarning
         >
             <body>
-                {/* The shadcn theme makes Clerk's screens use our colors. */}
-                <ClerkProvider appearance={{ theme: shadcn }}>
+                <ClerkProvider
+                    appearance={appearance}
+                    localization={localization}
+                    signInUrl="/sign-in"
+                    signUpUrl="/sign-up"
+                    signInFallbackRedirectUrl="/dashboard"
+                    signUpFallbackRedirectUrl="/dashboard"
+                    afterSignOutUrl="/"
+                >
                     <ThemeProvider
                         attribute="class"
                         defaultTheme="dark"
