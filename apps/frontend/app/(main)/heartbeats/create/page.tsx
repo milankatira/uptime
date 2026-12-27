@@ -48,8 +48,8 @@ export default function CreateHeartbeatPage() {
             description="You'll get two links to call from your job: one when it works and one when it fails."
             back={{ href: "/heartbeats", label: "Heartbeats" }}
         >
-            <Panel className="max-w-xl p-6">
-                <form onSubmit={submit} className="space-y-5">
+            <Panel className="max-w-[720px] p-6 sm:p-8">
+                <form onSubmit={submit} className="flex flex-col gap-6">
                     <Field id="name" label="Name">
                         <Input
                             id="name"
@@ -58,34 +58,36 @@ export default function CreateHeartbeatPage() {
                             required
                         />
                     </Field>
-                    <Duration
-                        name="interval"
-                        label="Runs every"
-                        amount={1}
-                        unit={86_400}
-                    />
-                    <Duration
-                        name="gracePeriod"
-                        label="Allowed delay"
-                        amount={5}
-                        unit={60}
-                    />
-                    <p className="text-muted-foreground text-sm">
-                        The schedule is a note for your team. Uptime alerts you
-                        when a job reports a failure, but not yet when it
-                        doesn&apos;t report at all.
+                    <div className="grid gap-6 sm:grid-cols-2">
+                        <Duration
+                            name="interval"
+                            label="Runs every"
+                            amount={1}
+                            unit={86_400}
+                        />
+                        <Duration
+                            name="gracePeriod"
+                            label="Allowed delay"
+                            amount={5}
+                            unit={60}
+                        />
+                    </div>
+                    <p className="text-muted-foreground max-w-xl text-[15px] leading-relaxed">
+                        The schedule is a note for you. Uptime alerts you when a
+                        job reports a failure, but not yet when it doesn&apos;t
+                        report at all.
                     </p>
                     {error && (
                         <p role="alert" className="text-destructive text-sm">
                             {error}
                         </p>
                     )}
-                    <div className="flex justify-end gap-2">
-                        <Button variant="outline" asChild>
-                            <Link href="/heartbeats">Cancel</Link>
-                        </Button>
+                    <div className="flex flex-wrap gap-2.5">
                         <Button type="submit" disabled={busy}>
                             {busy ? "Creating…" : "Create heartbeat"}
+                        </Button>
+                        <Button variant="outline" asChild>
+                            <Link href="/heartbeats">Cancel</Link>
                         </Button>
                     </div>
                 </form>
@@ -107,7 +109,7 @@ function Duration({
 }) {
     return (
         <Field id={name} label={label}>
-            <div className="flex gap-2">
+            <div className="flex gap-2.5">
                 <Input
                     id={name}
                     name={name}
@@ -122,7 +124,7 @@ function Duration({
                     name={`${name}Unit`}
                     aria-label={`${label}, unit`}
                     defaultValue={unit}
-                    className="w-36"
+                    className="flex-1"
                 >
                     {UNITS.map(({ label, seconds }) => (
                         <option key={label} value={seconds}>
