@@ -1,10 +1,12 @@
 "use client";
 import { DiscordIcon, SlackIcon } from "@/components/brand-icons";
 import { LogoMark } from "@/components/logo";
+import { Button } from "@/components/ui/button";
 import { useAutoplay } from "@/hooks/useAutoplay";
 import { cn } from "@/lib/utils";
 import {
     Activity,
+    Check,
     HeartPulse,
     Mail,
     Pause,
@@ -12,6 +14,7 @@ import {
     Play,
     type LucideIcon,
 } from "lucide-react";
+import { useState } from "react";
 
 const CAUSES = [
     { icon: Activity, name: "shop.example.com", text: "A website goes down" },
@@ -48,7 +51,7 @@ export function AlertFlow() {
                     </h3>
                     <p className="text-muted-foreground max-w-[480px] leading-[1.55]">
                         Three ways an incident can start, and one message to
-                        every channel.
+                        every channel. Press Send test to try one.
                     </p>
                 </div>
                 <button
@@ -102,7 +105,9 @@ export function AlertFlow() {
                 />
                 <ul className="flex min-w-0 flex-col gap-3 lg:w-[310px] lg:gap-5">
                     {CHANNELS.map(({ icon, name }) => (
-                        <Node key={name} icon={icon} name={name} />
+                        <Node key={name} icon={icon} name={name}>
+                            <TestButton channel={name} />
+                        </Node>
                     ))}
                 </ul>
             </div>
@@ -136,6 +141,24 @@ function Node({
             </span>
             {children}
         </li>
+    );
+}
+
+/** Pretends to send a test, like the button on the Integrations page. */
+function TestButton({ channel }: { channel: string }) {
+    const [sent, setSent] = useState(false);
+    return (
+        <Button
+            variant="outline"
+            onClick={() => setSent(true)}
+            className={cn("px-4 text-[13px]", sent && "text-success")}
+        >
+            {sent && <Check className="animate-in zoom-in-50" />}
+            <span>
+                {sent ? "Test sent" : "Send test"}
+                <span className="sr-only"> to {channel} (demo)</span>
+            </span>
+        </Button>
     );
 }
 
