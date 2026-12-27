@@ -25,6 +25,10 @@ const QUESTIONS = [
         answer: "Slack, Discord and email. You can add several email addresses and test each channel from the Integrations page.",
     },
     {
+        question: "Do you watch SSL certificates?",
+        answer: "Yes, for every https address. You get a warning 14 days, 7 days and 1 day before one expires.",
+    },
+    {
         question: "Will I know if a job never runs?",
         answer: "Yes. Tell Uptime how often the job runs and how late it may be. After its first report, you get an alert whenever the next one doesn’t arrive in time.",
     },

@@ -21,6 +21,7 @@ import {
     shortUrl,
     timeAgo,
 } from "@/lib/format";
+import { CertificateStatus } from "./certificate-status";
 import { ChevronRight, ExternalLink, Pencil } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -41,6 +42,12 @@ const ConfirmDialog = dynamic(() =>
 const WebsiteDialog = dynamic(() =>
     import("@/components/website-dialog").then((file) => file.WebsiteDialog),
 );
+
+interface WebsiteSettings {
+    url: string;
+    interval: number;
+    certificateExpiresAt: string | null;
+}
 
 interface WebsiteStatus {
     url: string;
@@ -94,17 +101,18 @@ export default function WebsitePage() {
                     websiteId,
                     duration,
                 });
-            const [recent, selected, errors, { incidents }] = await Promise.all(
-                [
+            const [settings, recent, selected, errors, { incidents }] =
+                await Promise.all([
+                    api.get<WebsiteSettings>(`/website/${websiteId}`),
                     status("30m"),
                     range === "30m" ? null : status(range),
                     api.get<{ timestamp: string }[]>("/website/error-graph", {
                         websiteId,
                     }),
                     api.get<{ incidents: Incident[] }>("/incidents"),
-                ],
-            );
+                ]);
             return {
+                settings,
                 recent,
                 selected: selected ?? recent,
                 errors,
@@ -130,7 +138,7 @@ export default function WebsitePage() {
         );
     }
 
-    const { recent, selected, errors, incidents } = data;
+    const { settings, recent, selected, errors, incidents } = data;
     const open = incidents.filter(isOpen);
     const outage = open.find(({ errorCode }) => errorCode === "WEBSITE_DOWN");
     const format = data.range === "30m" ? formatTime : formatDay;
@@ -175,9 +183,7 @@ export default function WebsitePage() {
                 </>
             }
         >
-            {open.length > 0 && (
-                <IncidentList incidents={open} />
-            )}
+            {open.length > 0 && <IncidentList incidents={open} />}
             <Segmented
                 label="Time range"
                 options={RANGES}
@@ -233,6 +239,15 @@ export default function WebsitePage() {
                     </div>
                 </div>
             </Panel>
+
+            {settings.url.startsWith("https:") && (
+                <Panel className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 px-4 py-5 text-[15px] sm:px-6">
+                    <h2 className="font-medium">SSL certificate</h2>
+                    <CertificateStatus
+                        expiresAt={settings.certificateExpiresAt}
+                    />
+                </Panel>
+            )}
 
             <Section title="Past incidents">
                 {incidents.length > open.length ? (
@@ -297,7 +312,7 @@ export default function WebsitePage() {
 
             {editing && (
                 <WebsiteDialog
-                    website={recent}
+                    website={settings}
                     onClose={() => setEditing(false)}
                     onSave={async (website) => {
                         await api.put(`/website/${websiteId}`, website);
