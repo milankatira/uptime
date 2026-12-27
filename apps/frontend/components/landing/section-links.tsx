@@ -62,7 +62,7 @@ export function SectionLinks({ className }: { className?: string }) {
             <span
                 aria-hidden
                 className={cn(
-                    "bg-success-soft absolute inset-y-0.5 left-0 rounded-full transition-[translate,width,opacity] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none",
+                    "bg-foreground/8 absolute inset-y-0.5 left-0 rounded-full transition-[translate,width,opacity] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none",
                     !current && "opacity-0",
                 )}
                 style={{ width: pill.width, translate: `${pill.x}px` }}
