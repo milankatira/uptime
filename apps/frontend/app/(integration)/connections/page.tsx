@@ -1,4 +1,6 @@
 "use client";
+import { Italic } from "@/components/italic";
+import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { useApi } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
@@ -7,6 +9,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { toast } from "sonner";
+
+const heading =
+    "text-[clamp(40px,6vw,76px)] leading-none font-semibold tracking-[-0.05em]";
 
 /** Slack and Discord send people here with the details of the new connection. */
 export default function ConnectPage({
@@ -60,23 +65,28 @@ export default function ConnectPage({
     }, [isLoaded]);
 
     return (
-        <main className="flex min-h-dvh flex-col items-center justify-center px-4 text-center">
+        <main className="mx-auto flex min-h-dvh max-w-[908px] flex-col justify-center gap-6 px-6 py-24">
+            <div className="absolute top-8">
+                <Logo href="/dashboard" />
+            </div>
             {error ? (
-                <div role="alert">
-                    <h1 className="text-3xl font-medium">
-                        That didn&apos;t connect
+                <div role="alert" className="flex flex-col items-start gap-5">
+                    <h1 className={heading}>
+                        That <Italic>didn&apos;t connect</Italic>
                     </h1>
-                    <p className="text-muted-foreground mt-2 mb-6">{error}</p>
-                    <Button asChild>
+                    <p className="text-muted-foreground text-lg">{error}</p>
+                    <Button asChild className="mt-3">
                         <Link href="/integrations-api">
                             Back to integrations
                         </Link>
                     </Button>
                 </div>
             ) : (
-                <div role="status">
-                    <h1 className="text-3xl font-medium">Connecting…</h1>
-                    <p className="text-muted-foreground mt-2">
+                <div role="status" className="flex flex-col gap-5">
+                    <h1 className={heading}>
+                        Connecting <Italic>your channel</Italic>
+                    </h1>
+                    <p className="text-muted-foreground text-lg">
                         This takes a few seconds.
                     </p>
                 </div>
