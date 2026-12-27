@@ -5,24 +5,15 @@ import {
     LoadingRows,
     Page,
     Panel,
-    Row,
     Section,
     Stat,
     Stats,
 } from "@/components/page";
-import { HistoryBars, Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLoad } from "@/hooks/useLoad";
 import { useApi } from "@/lib/api";
-import {
-    formatDateTime,
-    formatEvery,
-    formatPercent,
-    shortUrl,
-    timeAgo,
-} from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatPercent, shortUrl } from "@/lib/format";
 import { CreateOrganization, useUser } from "@clerk/nextjs";
 import { Plus } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -30,22 +21,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { IncidentList, isOpen, type Incident } from "../incidents/incident";
+import { isDown, WebsiteRow, type Website } from "./website-row";
 
 // Loads when it is first opened.
 const WebsiteDialog = dynamic(() =>
     import("@/components/website-dialog").then((file) => file.WebsiteDialog),
 );
-
-interface Website {
-    id: string;
-    url: string;
-    interval: number;
-    uptimePercentage: number;
-    /** Newest first. */
-    ticks: { createdAt: string; latency: number; status: "Good" | "Bad" }[];
-}
-
-const SHOWN_CHECKS = 30;
 
 export default function DashboardPage() {
     const api = useApi();
@@ -235,71 +216,5 @@ function Overview({
                 )}
             </Section>
         </>
-    );
-}
-
-function WebsiteRow({
-    website: { id, url, interval, ticks, uptimePercentage },
-}: {
-    website: Website;
-}) {
-    const latest = ticks.at(0);
-    return (
-        <Row
-            href={`/dashboard/${id}`}
-            title={shortUrl(url)}
-            meta={
-                <>
-                    {!latest ? (
-                        <Status tone="none">Not checked yet</Status>
-                    ) : latest.status === "Good" ? (
-                        <Status tone="good">Up</Status>
-                    ) : (
-                        <Status tone="bad">Down</Status>
-                    )}
-                    {latest && <span>Checked {timeAgo(latest.createdAt)}</span>}
-                    <span className="hidden sm:inline">
-                        Checks {formatEvery(interval)}
-                    </span>
-                </>
-            }
-        >
-            <HistoryBars
-                className="hidden h-7 w-44 lg:flex"
-                length={SHOWN_CHECKS}
-                bars={ticks
-                    .slice(0, SHOWN_CHECKS)
-                    .reverse()
-                    .map((tick) => ({
-                        good: tick.status === "Good",
-                        title: `${tick.status === "Good" ? "Up" : "Down"}, ${formatDateTime(tick.createdAt)}`,
-                    }))}
-            />
-            <Figure label="response" className="hidden sm:block">
-                {latest?.status === "Good"
-                    ? `${Math.round(latest.latency)} ms`
-                    : "–"}
-            </Figure>
-            <Figure label="uptime">
-                {latest ? formatPercent(uptimePercentage) : "–"}
-            </Figure>
-        </Row>
-    );
-}
-
-function Figure({
-    label,
-    className,
-    children,
-}: {
-    label: string;
-    className?: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <div className={cn("w-16 shrink-0 text-right", className)}>
-            <div className="text-sm font-medium tabular-nums">{children}</div>
-            <div className="text-muted-foreground text-xs">{label}</div>
-        </div>
     );
 }
