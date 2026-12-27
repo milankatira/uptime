@@ -1,5 +1,7 @@
 "use client";
+import { SlackIcon } from "@/components/brand-icons";
 import { Italic } from "@/components/italic";
+import { LogoMark } from "@/components/logo";
 import { Status } from "@/components/status";
 import { useAutoplay } from "@/hooks/useAutoplay";
 import { cn } from "@/lib/utils";
@@ -31,7 +33,7 @@ export function HeroDemo() {
     const { ref, playing, running, toggle } = useAutoplay<HTMLDivElement>();
     // Starts on a calm moment, a few checks before the outage.
     const [count, setCount] = useState(55);
-    const { down, sites, delay } = demoAt(count);
+    const { down, sites, delay, alert } = demoAt(count);
 
     useEffect(() => {
         if (!running) return;
@@ -105,6 +107,7 @@ export function HeroDemo() {
                     </div>
                 </div>
             </div>
+            <SlackAlert text={alert} />
         </figure>
     );
 }
@@ -121,6 +124,36 @@ function Glow({ color, className }: { color: string; className?: string }) {
                 background: `radial-gradient(closest-side, var(${color}), transparent)`,
             }}
         />
+    );
+}
+
+/** Slides in when the site goes down, and again when it is back. */
+function SlackAlert({ text }: { text: string | null }) {
+    // Keeps its last words while it fades out.
+    const [shown, setShown] = useState(text);
+    if (text && text !== shown) setShown(text);
+    return (
+        <div
+            aria-hidden
+            className={cn(
+                "light bg-card text-foreground absolute right-1 -bottom-16 hidden w-96 gap-3.5 rounded-xl border p-[18px] shadow-[0_24px_70px_rgb(0_0_0/0.35)] transition-[opacity,translate] duration-350 ease-[cubic-bezier(0.2,0.8,0.2,1)] lg:flex",
+                !text && "translate-y-4 opacity-0",
+            )}
+        >
+            <span className="dark bg-background flex size-[38px] shrink-0 items-center justify-center rounded-[11px]">
+                <LogoMark className="size-6" />
+            </span>
+            <span className="flex flex-1 flex-col gap-1">
+                <span className="flex items-center gap-1.5 text-sm">
+                    <b className="font-semibold">Uptime</b>
+                    <span className="text-muted-foreground flex-1">
+                        in #alerts, now
+                    </span>
+                    <SlackIcon className="size-[15px]" />
+                </span>
+                <span className="text-[15px] leading-snug">{shown}</span>
+            </span>
+        </div>
     );
 }
 
