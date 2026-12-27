@@ -26,7 +26,7 @@ const QUESTIONS = [
     },
     {
         question: "Will I know if a job never runs?",
-        answer: "Not yet. Uptime alerts you when a job reports a failure. A job that stays silent doesn’t trigger an alert.",
+        answer: "Yes. Tell Uptime how often the job runs and how late it may be. After its first report, you get an alert whenever the next one doesn’t arrive in time.",
     },
 ];
 

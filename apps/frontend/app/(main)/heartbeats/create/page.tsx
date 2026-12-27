@@ -73,9 +73,9 @@ export default function CreateHeartbeatPage() {
                         />
                     </div>
                     <p className="text-muted-foreground max-w-xl text-[15px] leading-relaxed">
-                        The schedule is a note for you. Uptime alerts you when a
-                        job reports a failure, but not yet when it doesn&apos;t
-                        report at all.
+                        You get an alert when the job reports a failure, or
+                        when its next report is later than this allows. The
+                        clock starts with the first report.
                     </p>
                     {error && (
                         <p role="alert" className="text-destructive text-sm">
