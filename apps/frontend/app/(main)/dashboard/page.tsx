@@ -24,6 +24,7 @@ import { toast } from "sonner";
 import type { HeartbeatState } from "../heartbeats/heartbeat-status";
 import { IncidentList, isOpen, type Incident } from "../incidents/incident";
 import { ComingUp } from "./coming-up";
+import { FirstVisit } from "./first-visit";
 import { isDown, WebsiteRow, type Website } from "./website-row";
 
 // Loads when it is first opened.
@@ -68,6 +69,12 @@ export default function DashboardPage() {
         );
     }
 
+    async function addWebsite(website: { url: string; interval: number }) {
+        await api.post("/website", website);
+        toast.success(`Monitoring ${shortUrl(website.url)}`);
+        await reload();
+    }
+
     const websites = data?.websites;
     const add = (
         <Button onClick={() => setAdding(true)}>
@@ -79,19 +86,25 @@ export default function DashboardPage() {
             title={
                 websites?.length ? (
                     <Headline websites={websites} />
+                ) : websites ? (
+                    <>
+                        Nothing to watch <Italic>yet</Italic>
+                    </>
                 ) : (
                     "Dashboard"
                 )
+            }
+            description={
+                websites && !websites.length
+                    ? "Add your first website to start checking it."
+                    : undefined
             }
             actions={websites?.length ? add : undefined}
         >
             {data && websites?.length ? (
                 <Overview websites={websites} open={data.open} />
             ) : websites ? (
-                <Empty title="Add your first website" action={add}>
-                    We&apos;ll check it on a schedule and tell you when it stops
-                    responding.
-                </Empty>
+                <FirstVisit onSave={addWebsite} />
             ) : error ? (
                 <LoadError message={error} onRetry={reload} />
             ) : (
@@ -101,11 +114,7 @@ export default function DashboardPage() {
             {adding && (
                 <WebsiteDialog
                     onClose={() => setAdding(false)}
-                    onSave={async (website) => {
-                        await api.post("/website", website);
-                        toast.success(`Monitoring ${shortUrl(website.url)}`);
-                        await reload();
-                    }}
+                    onSave={addWebsite}
                 />
             )}
         </Page>
