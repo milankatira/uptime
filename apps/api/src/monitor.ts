@@ -1,6 +1,7 @@
 import axios from "axios";
 import { alertUser } from "./alerts.ts";
 import { db } from "./db.ts";
+import { findLateJobs, syncJobs } from "./jobs.ts";
 import type { Prisma, Website } from "./generated/client.ts";
 import { assertPublicHost, publicLookup } from "./publicAddress.ts";
 
@@ -66,7 +67,10 @@ export async function flushTicks() {
 }
 
 export async function startMonitoring() {
-    const poll = setInterval(runDueChecks, POLL_MS);
+    const poll = setInterval(() => {
+        runDueChecks();
+        findLateJobs();
+    }, POLL_MS);
     const sync = setInterval(() => syncWithDatabase(), SYNC_MS);
     // The database may still be waking up, so keep trying.
     while (!(await syncWithDatabase())) {
@@ -97,6 +101,8 @@ async function syncWithDatabase() {
         for (const { Incident, ...site } of sites) {
             monitorSite(site, Incident.length > 0);
         }
+
+        await syncJobs();
 
         await flushTicks();
         await db.websiteTick.deleteMany({
