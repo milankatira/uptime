@@ -1,3 +1,4 @@
+import { HistoryBars } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -202,13 +203,21 @@ export function Empty({
     action?: React.ReactNode;
 }) {
     return (
-        <div className="rounded-lg border border-dashed px-6 py-14 text-center">
-            <h2 className="text-lg font-medium">{title}</h2>
-            <p className="text-muted-foreground mx-auto mt-2 max-w-sm text-sm leading-relaxed">
+        <Panel className="flex flex-col items-center px-6 py-16 text-center">
+            <HistoryBars
+                bars={[]}
+                length={24}
+                label=""
+                className="mb-8 h-14 max-w-60 gap-1"
+            />
+            <h2 className="text-[21px] font-semibold tracking-[-0.025em]">
+                {title}
+            </h2>
+            <p className="text-muted-foreground mt-2 max-w-sm text-[15px] leading-relaxed">
                 {children}
             </p>
-            {action && <div className="mt-5">{action}</div>}
-        </div>
+            {action && <div className="mt-6">{action}</div>}
+        </Panel>
     );
 }
 
@@ -222,11 +231,11 @@ export function LoadError({
     return (
         <Panel
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-4 p-5"
+            className="border-destructive-line flex flex-wrap items-center justify-between gap-4 p-6"
         >
             <div>
                 <p className="font-medium">This didn&apos;t load</p>
-                <p className="text-muted-foreground mt-1 text-sm">{message}</p>
+                <p className="text-muted-foreground mt-1 text-[15px]">{message}</p>
             </div>
             <Button variant="outline" onClick={onRetry}>
                 Try again
