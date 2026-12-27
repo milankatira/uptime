@@ -85,7 +85,7 @@ export function SideNavigation({ openIncidents }: { openIncidents: number }) {
                                     className={cn(
                                         "text-muted-foreground hover:bg-accent/60 hover:text-foreground relative flex min-h-11 items-center gap-3 rounded-[10px] px-[13.5px] text-[15px] transition-colors",
                                         active &&
-                                            "bg-success-soft hover:bg-success-soft text-foreground [&>svg]:text-success font-medium",
+                                            "bg-accent text-foreground font-medium",
                                     )}
                                 >
                                     <Icon className="size-[17px] shrink-0" />
