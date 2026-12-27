@@ -3,6 +3,7 @@ import { alertUser } from "../alerts.ts";
 import { currentUser, HttpError, ownedBy, requireAuth } from "../auth.ts";
 import { db } from "../db.ts";
 import { HeartbeatStatus } from "../generated/enums.ts";
+import { jobReported } from "../jobs.ts";
 import { resolveIncidents } from "../monitor.ts";
 
 /** How many recent reports the list of heartbeats shows for each one. */
@@ -70,6 +71,7 @@ heartbeats.get("/heartbeat/:status/:id", async (req, res) => {
     await db.heartbeatRecord.create({
         data: { heartbeatId: id, status: heartbeat.status },
     });
+    jobReported(heartbeat, status !== "UP");
 
     if (status === "DOWN") {
         const incident = await db.incident.create({
@@ -96,10 +98,17 @@ heartbeats.get("/heartbeat/:status/:id", async (req, res) => {
             incidentId: incident.id,
         });
     } else if (status === "UP") {
-        await resolveIncidents({
+        const closed = await resolveIncidents({
             heartbeatId: id,
             status: { not: "Resolved" },
         });
+        if (closed.length) {
+            await alertUser(heartbeat.userId, {
+                title: `🟢 ${heartbeat.name} is working again`,
+                details: { Reported: new Date().toUTCString() },
+                incidentId: closed[0]!.id,
+            });
+        }
     }
 
     res.type("html").send(`<!doctype html>
