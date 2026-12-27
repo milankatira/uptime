@@ -2,6 +2,14 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* The menu shows only icons, never on phones. See hooks/useFolded.ts. */
+@custom-variant folded {
+    @media (width >= 48rem) {
+        &:where([data-sidebar="folded"] *) {
+            @slot;
+        }
+    }
+}
 
 /*
  * Neutral surfaces with one job for each color: green is up, coral is down and
