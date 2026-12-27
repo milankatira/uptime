@@ -2,8 +2,8 @@
 export const plainForm = {
     elements: {
         rootBox: "w-full",
-        cardBox: "w-full overflow-visible border-0 shadow-none",
-        card: "overflow-visible bg-transparent px-0 shadow-none",
+        cardBox: "w-full overflow-visible border-0! shadow-none!",
+        card: "overflow-visible bg-transparent px-0 shadow-none!",
         logoBox: "hidden",
         header: "gap-2.5 text-left",
         headerTitle: "text-[44px] leading-[1.05] font-semibold tracking-[-0.045em]",
