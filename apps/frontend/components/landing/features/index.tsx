@@ -1,6 +1,7 @@
 import { LandingIntro, LandingSection } from "../section";
 import { AlertFlow } from "./alert-flow";
 import { HeartbeatCode } from "./heartbeat-code";
+import { IncidentTimeline } from "./incident-timeline";
 import { ResponseDemo } from "./response-demo";
 
 export function Features() {
@@ -15,6 +16,7 @@ export function Features() {
                 <ResponseDemo />
                 <HeartbeatCode />
                 <AlertFlow />
+                <IncidentTimeline />
             </div>
         </LandingSection>
     );
