@@ -60,12 +60,14 @@ export function Section({
     children: React.ReactNode;
 }) {
     return (
-        <section className="mt-10 first:mt-0">
-            <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <section className="flex min-w-0 flex-col gap-3">
+            <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-3">
                 <div>
-                    <h2 className="text-xl font-medium">{title}</h2>
+                    <h2 className="text-[21px] font-semibold tracking-[-0.025em]">
+                        {title}
+                    </h2>
                     {description && (
-                        <p className="text-muted-foreground mt-1 text-sm">
+                        <p className="text-muted-foreground mt-1 text-[15px]">
                             {description}
                         </p>
                     )}
@@ -86,8 +88,8 @@ export function Panel({
     return (
         <Element
             className={cn(
-                "bg-card rounded-xl border shadow-xs",
-                Element === "ul" && "divide-y",
+                "bg-card min-w-0 rounded-xl border",
+                Element === "ul" && "divide-y overflow-hidden",
                 className,
             )}
             {...props}
