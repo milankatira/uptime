@@ -1,6 +1,7 @@
 import { alertUser } from "./alerts.ts";
 import { db } from "./db.ts";
 import type { Heartbeat } from "./generated/client.ts";
+import { inMaintenance } from "./maintenance.ts";
 
 /*
  * Notices jobs that stop reporting. Deadlines live in memory, so waiting for a
@@ -60,6 +61,7 @@ export function jobReported(heartbeat: Heartbeat, down: boolean) {
 export function findLateJobs() {
     for (const job of jobs.values()) {
         if (job.down || Date.now() < job.dueAt) continue;
+        if (inMaintenance(job.heartbeat)) continue;
         job.down = true;
         reportMissing(job.heartbeat).catch((error) => {
             console.error(`Late job ${job.heartbeat.id} not saved:`, error);

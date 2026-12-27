@@ -4,6 +4,7 @@ import { alertUser } from "./alerts.ts";
 import { checkCertificate } from "./certificates.ts";
 import { db } from "./db.ts";
 import { findLateJobs, syncJobs } from "./jobs.ts";
+import { inMaintenance, syncMaintenance } from "./maintenance.ts";
 import type { Prisma, Website } from "./generated/client.ts";
 import { assertPublicHost, publicLookup } from "./publicAddress.ts";
 
@@ -93,6 +94,9 @@ export async function startMonitoring() {
 /** Does all routine database work in one go, so it can sleep until the next. */
 async function syncWithDatabase() {
     try {
+        // First, so nothing alerts before planned work is known.
+        await syncMaintenance();
+
         const known = [...monitored.keys()];
         const sites = await db.website.findMany({
             where: { disabled: false },
@@ -164,7 +168,12 @@ async function check(entry: Monitored) {
         entry.failures = 0;
         if (entry.down) await closeIncidents(entry);
         await checkCertificateIfDue(entry);
-    } else if (++entry.failures >= FAILURES_BEFORE_ALERT && !entry.down) {
+    } else if (
+        ++entry.failures >= FAILURES_BEFORE_ALERT &&
+        !entry.down &&
+        // A site that is still down afterwards alerts then.
+        !inMaintenance(site)
+    ) {
         await openIncident(entry, failure);
     }
 }

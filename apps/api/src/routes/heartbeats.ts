@@ -10,6 +10,7 @@ import {
 import { db } from "../db.ts";
 import { HeartbeatStatus } from "../generated/enums.ts";
 import { jobReported } from "../jobs.ts";
+import { inMaintenance } from "../maintenance.ts";
 import { resolveIncidents } from "../monitor.ts";
 
 /** How many recent reports the list of heartbeats shows for each one. */
@@ -77,9 +78,11 @@ heartbeats.get("/heartbeat/:status/:id", async (req, res) => {
     await db.heartbeatRecord.create({
         data: { heartbeatId: id, status: heartbeat.status },
     });
-    jobReported(heartbeat, status !== "UP");
+    const quiet = inMaintenance(heartbeat);
+    // After a failure nobody heard about, silence should still alert.
+    jobReported(heartbeat, status !== "UP" && !quiet);
 
-    if (status === "DOWN") {
+    if (status === "DOWN" && !quiet) {
         const incident = await db.incident.create({
             data: {
                 status: "Ongoing",
