@@ -1,3 +1,4 @@
+import { Features } from "@/components/landing/features";
 import { LandingHeader } from "@/components/landing/header";
 import { Hero } from "@/components/landing/hero";
 import { HeroDemo } from "@/components/landing/hero-demo";
@@ -14,6 +15,7 @@ export default function HomePage() {
                     <HeroDemo />
                 </Hero>
                 <OutageStory />
+                <Features />
             </main>
         </>
     );
