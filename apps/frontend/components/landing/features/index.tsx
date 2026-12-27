@@ -2,6 +2,7 @@ import { LandingIntro, LandingSection } from "../section";
 import { AlertFlow } from "./alert-flow";
 import { HeartbeatCode } from "./heartbeat-code";
 import { IncidentTimeline } from "./incident-timeline";
+import { PlannedWeek } from "./planned-week";
 import { ReportCard } from "./report-card";
 import { ResponseDemo } from "./response-demo";
 import { TeamAlerts } from "./team-alerts";
@@ -21,6 +22,7 @@ export function Features() {
                 <IncidentTimeline />
                 <TeamAlerts />
                 <ReportCard />
+                <PlannedWeek />
             </div>
         </LandingSection>
     );
