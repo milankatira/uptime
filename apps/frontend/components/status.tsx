@@ -66,14 +66,21 @@ export function HistoryBars({
 }: {
     bars: Bar[];
     length?: number;
+    /** Read aloud instead of the counts. Empty hides decorative bars. */
     label?: string;
     className?: string;
 }) {
     const failed = bars.filter((bar) => !bar.good).length;
     return (
         <div
-            role="img"
-            aria-label={label ?? `${bars.length} results, ${failed} failed`}
+            {...(label === ""
+                ? { "aria-hidden": true }
+                : {
+                      role: "img",
+                      "aria-label":
+                          label ??
+                          `${bars.length} results, ${failed} failed`,
+                  })}
             className={cn("flex h-8 w-full items-center gap-[3px]", className)}
         >
             {Array.from({ length }, (_, index) => {
