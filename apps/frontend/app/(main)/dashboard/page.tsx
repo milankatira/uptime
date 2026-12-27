@@ -11,7 +11,7 @@ import {
     Stats,
 } from "@/components/page";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import { useLoad } from "@/hooks/useLoad";
 import { useApi } from "@/lib/api";
 import { formatPercent, shortUrl } from "@/lib/format";
@@ -228,11 +228,8 @@ function Overview({
                 title="Websites"
                 actions={
                     websites.length > 5 && (
-                        <Input
-                            type="search"
-                            aria-label="Search websites"
-                            placeholder="Search websites"
-                            className="sm:max-w-xs"
+                        <SearchInput
+                            label="Search websites"
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
                         />
