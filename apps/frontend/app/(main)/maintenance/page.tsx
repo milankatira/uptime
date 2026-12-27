@@ -1,22 +1,29 @@
 "use client";
 import { Field, FormDialog } from "@/components/form-dialog";
-import { Empty, LoadError, LoadingRows, Page, Panel } from "@/components/page";
+import {
+    Empty,
+    LoadError,
+    LoadingRows,
+    Page,
+    Panel,
+    Section,
+} from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useLoad } from "@/hooks/useLoad";
 import { useApi } from "@/lib/api";
-import { formatDate } from "@/lib/format";
+import { formatWeekday } from "@/lib/format";
+import {
+    formatRepeat,
+    formatSlot,
+    nextSlot,
+    type MaintenanceWindow,
+} from "@/lib/maintenance";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-
-interface MaintenanceWindow {
-    id: string;
-    date: string;
-    timeSlot: string;
-    repeat: string | null;
-}
+import { Calendar } from "./calendar";
 
 /** Two-hour slots, such as "02:00 - 04:00". */
 const TIME_SLOTS = Array.from({ length: 12 }, (_, index) => {
@@ -24,6 +31,50 @@ const TIME_SLOTS = Array.from({ length: 12 }, (_, index) => {
         `${String((value * 2) % 24).padStart(2, "0")}:00`;
     return `${hour(index)} - ${hour(index + 1)}`;
 });
+
+/** What is still to come, soonest first, then what is over. */
+function Plans({ windows }: { windows: MaintenanceWindow[] }) {
+    const plans = windows.map((window) => ({ window, next: nextSlot(window) }));
+    const planned = plans
+        .filter(({ next }) => next)
+        .toSorted((a, b) => a.next!.start.getTime() - b.next!.start.getTime());
+    const past = plans
+        .filter(({ next }) => !next)
+        .toSorted((a, b) => b.window.date.localeCompare(a.window.date));
+
+    return [
+        { title: "Planned", plans: planned },
+        { title: "Past", plans: past },
+    ].map(
+        ({ title, plans }) =>
+            plans.length > 0 && (
+                <Section key={title} title={title}>
+                    <Panel as="ul">
+                        {plans.map(({ window, next }) => (
+                            <li
+                                key={window.id}
+                                className="flex items-center justify-between gap-4 px-6 py-[18px]"
+                            >
+                                <div>
+                                    <p className="font-medium">
+                                        {formatWeekday(
+                                            next?.start ?? window.date,
+                                        )}
+                                    </p>
+                                    <p className="text-muted-foreground mt-1.5 text-[13px] tabular-nums">
+                                        {formatSlot(window.timeSlot)}
+                                    </p>
+                                </div>
+                                <span className="text-muted-foreground text-sm">
+                                    {formatRepeat(window.repeat)}
+                                </span>
+                            </li>
+                        ))}
+                    </Panel>
+                </Section>
+            ),
+    );
+}
 
 export default function MaintenancePage() {
     const api = useApi();
@@ -40,35 +91,21 @@ export default function MaintenancePage() {
     return (
         <Page
             title="Maintenance"
-            description="A shared list of planned work. Checks and alerts keep running during it."
+            description="A calendar of planned work. Checks and alerts keep running during it."
             actions={data?.windows.length ? add : undefined}
         >
             {data?.windows.length ? (
-                <Panel as="ul">
-                    {data.windows.map((window) => (
-                        <li
-                            key={window.id}
-                            className="flex items-center justify-between gap-4 px-5 py-4"
-                        >
-                            <div>
-                                <p className="font-medium">
-                                    {formatDate(window.date)}
-                                </p>
-                                <p className="text-muted-foreground mt-1 text-xs tabular-nums">
-                                    {window.timeSlot}
-                                </p>
-                            </div>
-                            <span className="text-muted-foreground text-sm">
-                                {window.repeat
-                                    ? `Repeats ${window.repeat}`
-                                    : "Once"}
-                            </span>
-                        </li>
-                    ))}
-                </Panel>
+                <div className="flex flex-wrap items-start gap-6">
+                    <div className="min-w-0 flex-[3_1_300px] sm:flex-[3_1_480px]">
+                        <Calendar windows={data.windows} />
+                    </div>
+                    <div className="flex min-w-0 flex-[2_1_280px] flex-col gap-6">
+                        <Plans windows={data.windows} />
+                    </div>
+                </div>
             ) : data ? (
                 <Empty title="Nothing planned" action={add}>
-                    Add planned work so your team knows when to expect it.
+                    Add planned work to see it on a calendar and your dashboard.
                 </Empty>
             ) : error ? (
                 <LoadError message={error} onRetry={reload} />
@@ -79,6 +116,7 @@ export default function MaintenancePage() {
             {adding && (
                 <FormDialog
                     title="Plan maintenance"
+                    description="Checks and alerts keep running during it."
                     action="Add to list"
                     onClose={() => setAdding(false)}
                     onSubmit={async (form) => {
@@ -97,21 +135,23 @@ export default function MaintenancePage() {
                     <Field id="date" label="Date">
                         <Input id="date" name="date" type="date" required />
                     </Field>
-                    <Field id="timeSlot" label="Time">
-                        <Select id="timeSlot" name="timeSlot">
-                            {TIME_SLOTS.map((slot) => (
-                                <option key={slot}>{slot}</option>
-                            ))}
-                        </Select>
-                    </Field>
-                    <Field id="repeat" label="Repeat">
-                        <Select id="repeat" name="repeat">
-                            <option value="">Never</option>
-                            <option value="daily">Daily</option>
-                            <option value="weekly">Weekly</option>
-                            <option value="monthly">Monthly</option>
-                        </Select>
-                    </Field>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <Field id="timeSlot" label="Time">
+                            <Select id="timeSlot" name="timeSlot">
+                                {TIME_SLOTS.map((slot) => (
+                                    <option key={slot}>{slot}</option>
+                                ))}
+                            </Select>
+                        </Field>
+                        <Field id="repeat" label="Repeat">
+                            <Select id="repeat" name="repeat">
+                                <option value="">Never</option>
+                                <option value="daily">Daily</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="monthly">Monthly</option>
+                            </Select>
+                        </Field>
+                    </div>
                 </FormDialog>
             )}
         </Page>
