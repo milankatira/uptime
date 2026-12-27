@@ -17,22 +17,22 @@ export function Dialog({
     return (
         <DialogPrimitive.Root open onOpenChange={(open) => !open && onClose()}>
             <DialogPrimitive.Portal>
-                <DialogPrimitive.Overlay className="animate-in fade-in-0 fixed inset-0 z-50 bg-black/40 duration-150" />
+                <DialogPrimitive.Overlay className="animate-in fade-in-0 fixed inset-0 z-50 bg-black/60 duration-200" />
                 <DialogPrimitive.Content
                     {...(!description && { "aria-describedby": undefined })}
-                    className="bg-popover text-popover-foreground animate-in fade-in-0 fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border p-6 shadow-lg duration-150"
+                    className="bg-popover text-popover-foreground border-input animate-in fade-in-0 zoom-in-95 fixed inset-x-4 top-1/2 z-50 mx-auto max-h-[calc(100dvh-2rem)] max-w-[500px] -translate-y-1/2 overflow-y-auto rounded-3xl border p-6 shadow-2xl duration-200 ease-out sm:p-[30px]"
                 >
-                    <DialogPrimitive.Title className="pr-8 text-xl font-medium">
+                    <DialogPrimitive.Title className="pr-10 text-[28px] leading-tight font-semibold tracking-[-0.035em]">
                         {title}
                     </DialogPrimitive.Title>
                     {description && (
-                        <DialogPrimitive.Description className="text-muted-foreground mt-2 text-sm leading-relaxed">
+                        <DialogPrimitive.Description className="text-muted-foreground mt-2 text-[15px] leading-relaxed">
                             {description}
                         </DialogPrimitive.Description>
                     )}
                     <div className="mt-6">{children}</div>
-                    <DialogPrimitive.Close className="text-muted-foreground hover:bg-accent hover:text-foreground absolute top-4 right-4 rounded-md p-2 transition-colors">
-                        <X className="size-4" />
+                    <DialogPrimitive.Close className="text-muted-foreground hover:bg-accent hover:text-foreground absolute top-4 right-4 flex size-11 items-center justify-center rounded-full transition-colors sm:top-5 sm:right-5">
+                        <X className="size-5" />
                         <span className="sr-only">Close</span>
                     </DialogPrimitive.Close>
                 </DialogPrimitive.Content>
