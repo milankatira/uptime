@@ -3,6 +3,7 @@ import { LoadError, LoadingRows, Page, Section } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { forgetLoaded, useLoad } from "@/hooks/useLoad";
+import { incidentsChanged } from "@/hooks/useOpenIncidents";
 import { useApi } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import dynamic from "next/dynamic";
@@ -43,6 +44,7 @@ export default function IncidentPage() {
         try {
             await action();
             await reload();
+            incidentsChanged();
         } catch (error) {
             toast.error(errorMessage(error));
         }
@@ -161,6 +163,7 @@ export default function IncidentPage() {
                     onConfirm={async () => {
                         await api.delete(`/incident/${id}`);
                         forgetLoaded();
+                        incidentsChanged();
                         router.push("/incidents");
                     }}
                 />
