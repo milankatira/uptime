@@ -192,7 +192,7 @@ function Overview({
                     title="Needs attention"
                     actions={
                         open.length > 3 && (
-                            <Button variant="ghost" size="sm" asChild>
+                            <Button variant="ghost" asChild>
                                 <Link href="/incidents">
                                     See all {open.length}
                                 </Link>

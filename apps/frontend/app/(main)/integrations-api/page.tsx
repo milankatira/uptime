@@ -73,7 +73,6 @@ export default function IntegrationsPage() {
     const testButton = (name: string, ids: (string | undefined)[]) => (
         <Button
             variant="outline"
-            size="sm"
             disabled={testing !== null}
             aria-label={`Send a test to ${name}`}
             onClick={() => sendTest(name, ids)}

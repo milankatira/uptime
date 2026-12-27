@@ -43,7 +43,6 @@ export default function StatusPagesPage() {
                             <div className="flex shrink-0 gap-2">
                                 <Button
                                     variant="outline"
-                                    size="sm"
                                     aria-label={`Copy the status page link for ${shortUrl(website.url)}`}
                                     onClick={() =>
                                         navigator.clipboard
@@ -67,7 +66,7 @@ export default function StatusPagesPage() {
                                         Copy link
                                     </span>
                                 </Button>
-                                <Button variant="outline" size="sm" asChild>
+                                <Button variant="outline" asChild>
                                     <Link
                                         href={`/status-page/${website.id}`}
                                         target="_blank"

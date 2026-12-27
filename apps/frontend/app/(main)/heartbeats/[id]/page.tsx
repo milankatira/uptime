@@ -182,7 +182,6 @@ function LinkRow({ label, url }: { label: string; url: string }) {
             </div>
             <Button
                 variant="outline"
-                size="sm"
                 onClick={copy}
                 aria-label={`Copy the link for ${label.toLowerCase()}`}
             >
