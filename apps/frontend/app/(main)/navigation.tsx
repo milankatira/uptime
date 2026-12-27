@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 
 const GROUPS = [
     {
@@ -50,24 +51,30 @@ export const fades =
     "transition-opacity duration-150 folded:opacity-0 motion-reduce:transition-none";
 
 /** Names an icon while the menu is folded. */
-export function FoldedTooltip({
+function FoldedTooltip({
     label,
+    open,
+    onOpenChange,
     children,
 }: {
     label: string;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
     children: React.ReactNode;
 }) {
-    const folded = useFolded();
     return (
-        <Tooltip>
+        <Tooltip open={open} onOpenChange={onOpenChange}>
             <TooltipTrigger asChild>{children}</TooltipTrigger>
-            {folded && <TooltipContent side="right">{label}</TooltipContent>}
+            {open && <TooltipContent side="right">{label}</TooltipContent>}
         </Tooltip>
     );
 }
 
 export function SideNavigation({ openIncidents }: { openIncidents: number }) {
     const pathname = usePathname();
+    const folded = useFolded();
+    // One value for the whole menu, so two labels can never show at once.
+    const [named, setNamed] = useState<string | null>(null);
     return (
         <nav aria-label="Main" className="flex flex-col gap-4.5">
             {GROUPS.map((group) => (
@@ -78,7 +85,20 @@ export function SideNavigation({ openIncidents }: { openIncidents: number }) {
                     {group.links.map(({ label, href, icon: Icon }) => {
                         const active = pathname.startsWith(href);
                         return (
-                            <FoldedTooltip key={href} label={label}>
+                            <FoldedTooltip
+                                key={href}
+                                label={label}
+                                open={folded && named === href}
+                                onOpenChange={(open) =>
+                                    setNamed((current) =>
+                                        open
+                                            ? href
+                                            : current === href
+                                              ? null
+                                              : current,
+                                    )
+                                }
+                            >
                                 <Link
                                     href={href}
                                     aria-current={active ? "page" : undefined}

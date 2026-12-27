@@ -11,7 +11,7 @@ export function Sidebar() {
     const openIncidents = useOpenIncidents();
 
     return (
-        <TooltipProvider delayDuration={0}>
+        <TooltipProvider delayDuration={0} disableHoverableContent>
             <PhoneMenu openIncidents={openIncidents} />
             <aside className="bg-card folded:w-[73px] sticky top-0 z-10 hidden h-dvh w-64 shrink-0 border-r transition-[width] duration-200 ease-out motion-reduce:transition-none md:block">
                 <div className="flex h-full flex-col gap-6 overflow-x-hidden overflow-y-auto px-3.5 py-3.5 [scrollbar-width:none]">
