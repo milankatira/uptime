@@ -53,7 +53,7 @@ export default function SettingsPage() {
                         value={
                             hydrated
                                 ? (theme as "light" | "dark" | "system")
-                                : undefined
+                                : "dark"
                         }
                         onChange={setTheme}
                     />
