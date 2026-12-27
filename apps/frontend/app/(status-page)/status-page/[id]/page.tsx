@@ -6,6 +6,7 @@ import { HistoryBars, Status } from "@/components/status";
 import { useLoad } from "@/hooks/useLoad";
 import { formatDateTime, formatPercent, shortUrl } from "@/lib/format";
 import { useParams } from "next/navigation";
+import { StatusThemeButton } from "./theme-button";
 
 interface WebsiteStatus {
     url: string;
@@ -31,13 +32,16 @@ export default function StatusPage() {
     );
     const latest = data?.averagedTicks.at(0);
 
-    // Always light, whatever theme the visitor uses elsewhere.
+    // Light unless the visitor picks dark here, whatever the app uses.
     return (
-        <div className="light bg-background text-foreground">
+        <div className="light status-theme bg-background text-foreground">
             <div className="mx-auto flex min-h-dvh max-w-[908px] flex-col gap-14 px-6 py-8">
-                <p className="min-h-6 font-medium break-words">
-                    {data && shortUrl(data.url)}
-                </p>
+                <header className="flex items-center justify-between gap-4">
+                    <p className="min-w-0 font-medium break-words">
+                        {data && shortUrl(data.url)}
+                    </p>
+                    <StatusThemeButton />
+                </header>
                 <main className="my-auto flex flex-col gap-12">
                     <h1 className="text-[clamp(48px,7.4vw,100px)] leading-[0.98] font-semibold tracking-[-0.055em]">
                         {!data ? (

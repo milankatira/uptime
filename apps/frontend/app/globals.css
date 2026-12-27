@@ -57,7 +57,9 @@
     --shadow: 0 40px 100px rgb(12 14 18 / 0.14);
 }
 
-.dark {
+/* The public status page keeps its own theme. See hooks/useChoice.ts. */
+.dark,
+[data-status-theme="dark"] .status-theme {
     color-scheme: dark;
     --background: #08090b;
     --foreground: #f5f6f7;
