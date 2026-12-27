@@ -1,6 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { appearance, localization } from "@/lib/clerk";
 import { ClerkProvider } from "@clerk/nextjs";
+import { RESTORE_CHOICES } from "@/lib/saved-choices";
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
@@ -43,6 +44,7 @@ export default function RootLayout({
             suppressHydrationWarning
         >
             <body>
+                <script dangerouslySetInnerHTML={{ __html: RESTORE_CHOICES }} />
                 <ClerkProvider
                     appearance={appearance}
                     localization={localization}
