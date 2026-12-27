@@ -1,4 +1,5 @@
 "use client";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Field, FormDialog } from "@/components/form-dialog";
 import {
     Empty,
@@ -8,6 +9,7 @@ import {
     Panel,
     Section,
 } from "@/components/page";
+import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -20,7 +22,7 @@ import {
     nextSlot,
     type MaintenanceWindow,
 } from "@/lib/maintenance";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Calendar } from "./calendar";
@@ -33,7 +35,14 @@ const TIME_SLOTS = Array.from({ length: 12 }, (_, index) => {
 });
 
 /** What is still to come, soonest first, then what is over. */
-function Plans({ windows }: { windows: MaintenanceWindow[] }) {
+function Plans({
+    windows,
+    onDelete,
+}: {
+    windows: MaintenanceWindow[];
+    onDelete: (window: MaintenanceWindow) => void;
+}) {
+    const [now] = useState(() => new Date());
     const plans = windows.map((window) => ({ window, next: nextSlot(window) }));
     const planned = plans
         .filter(({ next }) => next)
@@ -65,9 +74,24 @@ function Plans({ windows }: { windows: MaintenanceWindow[] }) {
                                         {formatSlot(window.timeSlot)}
                                     </p>
                                 </div>
-                                <span className="text-muted-foreground text-sm">
-                                    {formatRepeat(window.repeat)}
+                                <span className="text-muted-foreground ml-auto text-sm">
+                                    {next && next.start <= now ? (
+                                        <Status tone="warning">
+                                            Alerts paused
+                                        </Status>
+                                    ) : (
+                                        formatRepeat(window.repeat)
+                                    )}
                                 </span>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="-mr-3"
+                                    aria-label={`Remove maintenance on ${formatWeekday(next?.start ?? window.date)}`}
+                                    onClick={() => onDelete(window)}
+                                >
+                                    <Trash2 />
+                                </Button>
                             </li>
                         ))}
                     </Panel>
@@ -82,6 +106,7 @@ export default function MaintenancePage() {
         api.get<{ windows: MaintenanceWindow[] }>("/maintenance-windows"),
     );
     const [adding, setAdding] = useState(false);
+    const [deleting, setDeleting] = useState<MaintenanceWindow>();
 
     const add = (
         <Button onClick={() => setAdding(true)}>
@@ -91,7 +116,7 @@ export default function MaintenancePage() {
     return (
         <Page
             title="Maintenance"
-            description="A calendar of planned work. Checks and alerts keep running during it."
+            description="Alerts are paused during planned work. Checks keep running."
             actions={data?.windows.length ? add : undefined}
         >
             {data?.windows.length ? (
@@ -100,12 +125,12 @@ export default function MaintenancePage() {
                         <Calendar windows={data.windows} />
                     </div>
                     <div className="flex min-w-0 flex-[2_1_280px] flex-col gap-6">
-                        <Plans windows={data.windows} />
+                        <Plans windows={data.windows} onDelete={setDeleting} />
                     </div>
                 </div>
             ) : data ? (
                 <Empty title="Nothing planned" action={add}>
-                    Add planned work to see it on a calendar and your dashboard.
+                    Plan work to pause alerts while you do it.
                 </Empty>
             ) : error ? (
                 <LoadError message={error} onRetry={reload} />
@@ -113,10 +138,27 @@ export default function MaintenancePage() {
                 <LoadingRows />
             )}
 
+            {deleting && (
+                <ConfirmDialog
+                    title="Remove this maintenance?"
+                    description={
+                        deleting.repeat
+                            ? "Every repeat is removed too, and alerts are no longer paused for it."
+                            : "Alerts are no longer paused for it."
+                    }
+                    action="Remove"
+                    onClose={() => setDeleting(undefined)}
+                    onConfirm={async () => {
+                        await api.delete(`/maintenance-window/${deleting.id}`);
+                        await reload();
+                    }}
+                />
+            )}
+
             {adding && (
                 <FormDialog
                     title="Plan maintenance"
-                    description="Checks and alerts keep running during it."
+                    description="Pauses alerts for every website and job here. Anything still down afterwards alerts then."
                     action="Add to list"
                     onClose={() => setAdding(false)}
                     onSubmit={async (form) => {
@@ -126,6 +168,9 @@ export default function MaintenancePage() {
                                 `${form.get("date")}T00:00`,
                             ).toISOString(),
                             timeSlot: form.get("timeSlot"),
+                            timeZone:
+                                Intl.DateTimeFormat().resolvedOptions()
+                                    .timeZone,
                             repeat: form.get("repeat") || null,
                         });
                         toast.success("Maintenance added");

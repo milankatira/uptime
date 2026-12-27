@@ -11,6 +11,7 @@ import {
 import { HistoryBars, Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
+import type { WebsiteInput } from "@/components/website-fields";
 import { forgetLoaded, useLoad } from "@/hooks/useLoad";
 import { useApi } from "@/lib/api";
 import {
@@ -21,6 +22,7 @@ import {
     shortUrl,
     timeAgo,
 } from "@/lib/format";
+import { CertificateStatus } from "./certificate-status";
 import { ChevronRight, ExternalLink, Pencil } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -41,6 +43,10 @@ const ConfirmDialog = dynamic(() =>
 const WebsiteDialog = dynamic(() =>
     import("@/components/website-dialog").then((file) => file.WebsiteDialog),
 );
+
+interface WebsiteSettings extends WebsiteInput {
+    certificateExpiresAt: string | null;
+}
 
 interface WebsiteStatus {
     url: string;
@@ -94,17 +100,18 @@ export default function WebsitePage() {
                     websiteId,
                     duration,
                 });
-            const [recent, selected, errors, { incidents }] = await Promise.all(
-                [
+            const [settings, recent, selected, errors, { incidents }] =
+                await Promise.all([
+                    api.get<WebsiteSettings>(`/website/${websiteId}`),
                     status("30m"),
                     range === "30m" ? null : status(range),
                     api.get<{ timestamp: string }[]>("/website/error-graph", {
                         websiteId,
                     }),
                     api.get<{ incidents: Incident[] }>("/incidents"),
-                ],
-            );
+                ]);
             return {
+                settings,
                 recent,
                 selected: selected ?? recent,
                 errors,
@@ -130,7 +137,8 @@ export default function WebsitePage() {
         );
     }
 
-    const { recent, selected, errors, incidents } = data;
+    const { settings, recent, selected, errors, incidents } = data;
+    const secure = settings.url.startsWith("https:");
     const open = incidents.filter(isOpen);
     const outage = open.find(({ errorCode }) => errorCode === "WEBSITE_DOWN");
     const format = data.range === "30m" ? formatTime : formatDay;
@@ -175,9 +183,7 @@ export default function WebsitePage() {
                 </>
             }
         >
-            {open.length > 0 && (
-                <IncidentList incidents={open} />
-            )}
+            {open.length > 0 && <IncidentList incidents={open} />}
             <Segmented
                 label="Time range"
                 options={RANGES}
@@ -233,6 +239,23 @@ export default function WebsitePage() {
                     </div>
                 </div>
             </Panel>
+
+            {(secure || settings.keyword) && (
+                <Panel as="ul" className="text-[15px]">
+                    {secure && (
+                        <Watched label="SSL certificate">
+                            <CertificateStatus
+                                expiresAt={settings.certificateExpiresAt}
+                            />
+                        </Watched>
+                    )}
+                    {settings.keyword && (
+                        <Watched label="Page must contain">
+                            “{settings.keyword}”
+                        </Watched>
+                    )}
+                </Panel>
+            )}
 
             <Section title="Past incidents">
                 {incidents.length > open.length ? (
@@ -297,7 +320,7 @@ export default function WebsitePage() {
 
             {editing && (
                 <WebsiteDialog
-                    website={recent}
+                    website={settings}
                     onClose={() => setEditing(false)}
                     onSave={async (website) => {
                         await api.put(`/website/${websiteId}`, website);
@@ -307,5 +330,20 @@ export default function WebsitePage() {
                 />
             )}
         </Page>
+    );
+}
+
+function Watched({
+    label,
+    children,
+}: {
+    label: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 px-4 py-[18px] sm:px-6">
+            <span className="text-muted-foreground">{label}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
+        </li>
     );
 }

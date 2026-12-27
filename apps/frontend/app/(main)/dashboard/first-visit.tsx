@@ -8,6 +8,7 @@ import {
     addressField,
     IntervalSelect,
     readWebsite,
+    type WebsiteInput,
 } from "@/components/website-fields";
 import { errorMessage } from "@/lib/errors";
 import { HeartPulse, Plug, Users } from "lucide-react";
@@ -39,7 +40,7 @@ const NEXT_STEPS = [
 export function FirstVisit({
     onSave,
 }: {
-    onSave: (website: { url: string; interval: number }) => Promise<unknown>;
+    onSave: (website: WebsiteInput) => Promise<unknown>;
 }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");

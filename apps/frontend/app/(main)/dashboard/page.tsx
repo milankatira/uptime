@@ -12,6 +12,7 @@ import {
 } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
+import type { WebsiteInput } from "@/components/website-fields";
 import { useLoad } from "@/hooks/useLoad";
 import { useApi } from "@/lib/api";
 import { formatPercent, shortUrl } from "@/lib/format";
@@ -73,7 +74,7 @@ export default function DashboardPage() {
         );
     }
 
-    async function addWebsite(website: { url: string; interval: number }) {
+    async function addWebsite(website: WebsiteInput) {
         await api.post("/website", website);
         toast.success(`Monitoring ${shortUrl(website.url)}`);
         await reload();

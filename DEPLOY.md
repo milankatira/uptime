@@ -19,7 +19,7 @@ npm run build
 DATABASE_URL="postgresql://..." npx prisma db push
 ```
 
-If the database already has data, read any warning before accepting it.
+If the database already has data, read any warning before accepting it. When a change touches `prisma/schema.prisma`, run the last command again **before** deploying the API.
 
 ## 2. Email (Resend)
 
@@ -54,5 +54,6 @@ Keep the project's root directory as `apps/frontend`. Deploy the API first, then
 ## Good to know
 
 - Neon's free plan includes 100 compute hours a month, and an always-awake database uses about 180. Check results therefore stay in memory and are saved every 30 minutes (`SYNC_MINUTES`), when someone opens the dashboard, and when Render stops the service. A crash can lose up to 30 minutes of history, but never an incident that was already recorded.
+- A job that has gone quiet alerts even if nobody opens the dashboard. Its deadline is kept in memory, and read again when the API starts.
 - Leaving a dashboard open keeps the database awake.
 - Run only one copy of the API. Two would check every site twice.

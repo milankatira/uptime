@@ -1,11 +1,18 @@
-import { Router } from "express";
-import { currentUser, HttpError, ownedBy, requireAuth } from "../auth.ts";
+import { Router, type Request } from "express";
+import {
+    allowedFor,
+    currentUser,
+    HttpError,
+    listedFor,
+    requireAuth,
+} from "../auth.ts";
 import { db } from "../db.ts";
 import { flushTicks, monitorSite, stopMonitoring } from "../monitor.ts";
 import { monitoredUrlError } from "../publicAddress.ts";
 
 const MIN_INTERVAL = 30;
 const MAX_INTERVAL = 86_400;
+const MAX_KEYWORD = 200;
 /** Enough checks to fill the dashboard's 30 minute chart. */
 const RECENT_TICKS = 60;
 
@@ -32,7 +39,34 @@ function parseWebsite(body: any) {
     }
     const urlError = monitoredUrlError(url);
     if (urlError) throw new HttpError(400, urlError);
-    return { url: String(url), interval };
+    // Left out means unchanged, and empty means no longer needed.
+    const keyword = body?.keyword;
+    if (keyword != null && typeof keyword !== "string") {
+        throw new HttpError(400, "Required text must be text");
+    }
+    if (keyword && keyword.length > MAX_KEYWORD) {
+        throw new HttpError(
+            400,
+            `Required text can be up to ${MAX_KEYWORD} characters`,
+        );
+    }
+    return {
+        url: String(url),
+        interval,
+        keyword: keyword === undefined ? undefined : keyword?.trim() || null,
+    };
+}
+
+async function findWebsite(req: Request) {
+    const site = await db.website.findFirst({
+        where: {
+            id: String(req.params.id),
+            disabled: false,
+            ...allowedFor(req),
+        },
+    });
+    if (!site) throw new HttpError(404, "Website not found");
+    return site;
 }
 
 export const websites = Router();
@@ -40,7 +74,7 @@ export const websites = Router();
 websites.get("/websites", requireAuth, async (req, res) => {
     await flushTicks();
     const sites = await db.website.findMany({
-        where: { ...ownedBy(req), orgId: req.orgId, disabled: false },
+        where: { ...listedFor(req), disabled: false },
     });
     const counts = await db.websiteTick.groupBy({
         by: ["websiteId", "status"],
@@ -80,11 +114,18 @@ websites.post("/website", requireAuth, async (req, res) => {
 
 websites.put("/website/:id", requireAuth, async (req, res) => {
     const data = parseWebsite(req.body);
-    const [site] = await db.website.updateManyAndReturn({
-        where: { id: String(req.params.id), disabled: false, ...ownedBy(req) },
-        data,
+    const before = await findWebsite(req);
+    const site = await db.website.update({
+        where: { id: before.id },
+        data: {
+            ...data,
+            // Another address has another certificate.
+            ...(data.url !== before.url && {
+                certificateExpiresAt: null,
+                certificateWarnedDays: null,
+            }),
+        },
     });
-    if (!site) throw new HttpError(404, "Website not found");
     monitorSite(site);
     res.json(site);
 });
@@ -93,7 +134,7 @@ websites.delete("/website", requireAuth, async (req, res) => {
     const id = req.body?.websiteId;
     if (!id) throw new HttpError(400, "Website ID is required");
     const { count } = await db.website.updateMany({
-        where: { id: String(id), ...ownedBy(req) },
+        where: { id: String(id), ...allowedFor(req) },
         data: { disabled: true },
     });
     if (!count) throw new HttpError(404, "Website not found");
@@ -149,7 +190,7 @@ websites.get("/website/error-graph", requireAuth, async (req, res) => {
     const id = req.query.websiteId;
     if (!id) throw new HttpError(400, "Website ID is required");
     const site = await db.website.findFirst({
-        where: { id: String(id), ...ownedBy(req) },
+        where: { id: String(id), ...allowedFor(req) },
     });
     if (!site) throw new HttpError(404, "Website not found");
 
@@ -165,4 +206,9 @@ websites.get("/website/error-graph", requireAuth, async (req, res) => {
             status,
         })),
     );
+});
+
+/** Its settings. Last, so it doesn't catch the fixed paths above. */
+websites.get("/website/:id", requireAuth, async (req, res) => {
+    res.json(await findWebsite(req));
 });

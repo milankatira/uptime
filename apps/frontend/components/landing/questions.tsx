@@ -18,15 +18,19 @@ const QUESTIONS = [
     },
     {
         question: "What counts as down?",
-        answer: "No answer in time, a connection that fails, or any response with an error code of 400 or above.",
+        answer: "No answer in time, a connection that fails, or any response with an error code of 400 or above. You can also name text the page must contain, to catch pages that load but are broken.",
     },
     {
         question: "Which channels can I use?",
         answer: "Slack, Discord and email. You can add several email addresses and test each channel from the Integrations page.",
     },
     {
+        question: "Do you watch SSL certificates?",
+        answer: "Yes, for every https address. You get a warning 14 days, 7 days and 1 day before one expires.",
+    },
+    {
         question: "Will I know if a job never runs?",
-        answer: "Not yet. Uptime alerts you when a job reports a failure. A job that stays silent doesn’t trigger an alert.",
+        answer: "Yes. Tell Uptime how often the job runs and how late it may be. After its first report, you get an alert whenever the next one doesn’t arrive in time.",
     },
 ];
 

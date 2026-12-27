@@ -1,8 +1,16 @@
 import { Router } from "express";
 import { alertUser } from "../alerts.ts";
-import { currentUser, HttpError, ownedBy, requireAuth } from "../auth.ts";
+import {
+    allowedFor,
+    currentUser,
+    HttpError,
+    listedFor,
+    requireAuth,
+} from "../auth.ts";
 import { db } from "../db.ts";
 import { HeartbeatStatus } from "../generated/enums.ts";
+import { jobReported } from "../jobs.ts";
+import { inMaintenance } from "../maintenance.ts";
 import { resolveIncidents } from "../monitor.ts";
 
 /** How many recent reports the list of heartbeats shows for each one. */
@@ -13,7 +21,7 @@ export const heartbeats = Router();
 heartbeats.get("/heartbeat", requireAuth, async (req, res) => {
     res.json(
         await db.heartbeat.findMany({
-            where: { ...ownedBy(req), orgId: req.orgId },
+            where: listedFor(req),
             include: {
                 HeartbeatRecord: {
                     orderBy: { timestamp: "desc" },
@@ -48,7 +56,7 @@ heartbeats.post("/heartbeat", requireAuth, async (req, res) => {
 
 heartbeats.get("/heartbeat-details/:id", requireAuth, async (req, res) => {
     const heartbeat = await db.heartbeat.findFirst({
-        where: { id: String(req.params.id), ...ownedBy(req) },
+        where: { id: String(req.params.id), ...allowedFor(req) },
         include: { HeartbeatRecord: { orderBy: { timestamp: "desc" } } },
     });
     if (!heartbeat) throw new HttpError(404, "Heartbeat not found");
@@ -70,8 +78,11 @@ heartbeats.get("/heartbeat/:status/:id", async (req, res) => {
     await db.heartbeatRecord.create({
         data: { heartbeatId: id, status: heartbeat.status },
     });
+    const quiet = inMaintenance(heartbeat);
+    // After a failure nobody heard about, silence should still alert.
+    jobReported(heartbeat, status !== "UP" && !quiet);
 
-    if (status === "DOWN") {
+    if (status === "DOWN" && !quiet) {
         const incident = await db.incident.create({
             data: {
                 status: "Ongoing",
@@ -96,10 +107,17 @@ heartbeats.get("/heartbeat/:status/:id", async (req, res) => {
             incidentId: incident.id,
         });
     } else if (status === "UP") {
-        await resolveIncidents({
+        const closed = await resolveIncidents({
             heartbeatId: id,
             status: { not: "Resolved" },
         });
+        if (closed.length) {
+            await alertUser(heartbeat.userId, {
+                title: `🟢 ${heartbeat.name} is working again`,
+                details: { Reported: new Date().toUTCString() },
+                incidentId: closed[0]!.id,
+            });
+        }
     }
 
     res.type("html").send(`<!doctype html>

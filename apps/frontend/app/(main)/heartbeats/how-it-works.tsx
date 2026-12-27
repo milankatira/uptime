@@ -11,8 +11,8 @@ export function HowItWorks() {
                 </h2>
                 <p className="text-muted-foreground mt-2.5 max-w-md text-[15px] leading-relaxed">
                     Your job calls the first link when it finishes and the
-                    second when it fails. A failure opens an incident. A job
-                    that never reports doesn&apos;t send an alert yet.
+                    second when it fails. You get an alert when it fails, or
+                    when it goes quiet for longer than its schedule allows.
                 </p>
             </div>
             <ul className="flex min-w-0 flex-[1_1_280px] flex-col gap-2.5 font-mono text-[13px]">

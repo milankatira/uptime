@@ -1,6 +1,10 @@
+import type { Readable } from "node:stream";
 import axios from "axios";
 import { alertUser } from "./alerts.ts";
+import { checkCertificate } from "./certificates.ts";
 import { db } from "./db.ts";
+import { findLateJobs, syncJobs } from "./jobs.ts";
+import { inMaintenance, syncMaintenance } from "./maintenance.ts";
 import type { Prisma, Website } from "./generated/client.ts";
 import { assertPublicHost, publicLookup } from "./publicAddress.ts";
 
@@ -16,8 +20,10 @@ const RETENTION_MS =
     (Number(process.env.TICK_RETENTION_DAYS) || 30) * 86_400_000;
 const MAX_TIMEOUT_MS = 30_000;
 const MAX_CONCURRENT = 50;
+const MAX_SEARCHED_BYTES = 5_000_000;
 /** Failed checks in a row before we alert, so one network blip stays quiet. */
 const FAILURES_BEFORE_ALERT = 2;
+const CERTIFICATE_CHECK_MS = 12 * 3_600_000;
 const DOWN = "WEBSITE_DOWN";
 
 interface Monitored {
@@ -27,6 +33,8 @@ interface Monitored {
     failures: number;
     /** Whether the site has an open incident. */
     down: boolean;
+    /** When its SSL certificate was last read. */
+    lastCertificateCheck: number;
 }
 
 const monitored = new Map<string, Monitored>();
@@ -36,6 +44,7 @@ let pendingTicks: Prisma.WebsiteTickCreateManyInput[] = [];
 export function monitorSite(site: Website, down = false) {
     const existing = monitored.get(site.id);
     if (existing) {
+        if (site.url !== existing.site.url) existing.lastCertificateCheck = 0;
         existing.site = site;
         return;
     }
@@ -45,6 +54,7 @@ export function monitorSite(site: Website, down = false) {
         checking: false,
         failures: 0,
         down,
+        lastCertificateCheck: 0,
     });
 }
 
@@ -66,7 +76,10 @@ export async function flushTicks() {
 }
 
 export async function startMonitoring() {
-    const poll = setInterval(runDueChecks, POLL_MS);
+    const poll = setInterval(() => {
+        runDueChecks();
+        findLateJobs();
+    }, POLL_MS);
     const sync = setInterval(() => syncWithDatabase(), SYNC_MS);
     // The database may still be waking up, so keep trying.
     while (!(await syncWithDatabase())) {
@@ -81,6 +94,9 @@ export async function startMonitoring() {
 /** Does all routine database work in one go, so it can sleep until the next. */
 async function syncWithDatabase() {
     try {
+        // First, so nothing alerts before planned work is known.
+        await syncMaintenance();
+
         const known = [...monitored.keys()];
         const sites = await db.website.findMany({
             where: { disabled: false },
@@ -97,6 +113,8 @@ async function syncWithDatabase() {
         for (const { Incident, ...site } of sites) {
             monitorSite(site, Incident.length > 0);
         }
+
+        await syncJobs();
 
         await flushTicks();
         await db.websiteTick.deleteMany({
@@ -136,7 +154,7 @@ async function check(entry: Monitored) {
     const { site } = entry;
     const start = Date.now();
     const failure = await probe(
-        site.url,
+        site,
         Math.min(site.interval * 1000, MAX_TIMEOUT_MS),
     );
     pendingTicks.push({
@@ -149,16 +167,35 @@ async function check(entry: Monitored) {
     if (!failure) {
         entry.failures = 0;
         if (entry.down) await closeIncidents(entry);
-    } else if (++entry.failures >= FAILURES_BEFORE_ALERT && !entry.down) {
+        await checkCertificateIfDue(entry);
+    } else if (
+        ++entry.failures >= FAILURES_BEFORE_ALERT &&
+        !entry.down &&
+        // A site that is still down afterwards alerts then.
+        !inMaintenance(site)
+    ) {
         await openIncident(entry, failure);
     }
 }
 
-/** Requests a URL without downloading its body. Returns null when it is up. */
-async function probe(url: string, timeoutMs: number): Promise<string | null> {
+async function checkCertificateIfDue(entry: Monitored) {
+    const { site } = entry;
+    if (new URL(site.url).protocol !== "https:") return;
+    if (Date.now() - entry.lastCertificateCheck < CERTIFICATE_CHECK_MS) return;
+    entry.lastCertificateCheck = Date.now();
+    const updated = await checkCertificate(site);
+    // Keep an edit that was saved in the meantime.
+    if (updated && entry.site === site) entry.site = updated;
+}
+
+/**
+ * Requests a site and returns why it counts as down, or null when it is up.
+ * Its body is only downloaded to look for text the owner asked for.
+ */
+async function probe(site: Website, timeoutMs: number): Promise<string | null> {
     try {
-        assertPublicHost(new URL(url).hostname);
-        const response = await axios.get(url, {
+        assertPublicHost(new URL(site.url).hostname);
+        const response = await axios.get<Readable>(site.url, {
             lookup: publicLookup as any,
             beforeRedirect: (options) => assertPublicHost(options.hostname),
             proxy: false,
@@ -167,12 +204,37 @@ async function probe(url: string, timeoutMs: number): Promise<string | null> {
             responseType: "stream",
             validateStatus: () => true,
         });
+        if (response.status >= 400) {
+            response.data.destroy();
+            return `HTTP ${response.status}`;
+        }
+        if (site.keyword && !(await contains(response.data, site.keyword))) {
+            return `The page doesn't contain “${site.keyword}”`;
+        }
         response.data.destroy();
-        return response.status >= 400 ? `HTTP ${response.status}` : null;
+        return null;
     } catch (error: any) {
         if (axios.isCancel(error)) return `No response in ${timeoutMs / 1000}s`;
         return error?.message || "Request failed";
     }
+}
+
+/** Searches a page as it arrives, so a large one never fills the memory. */
+async function contains(body: Readable, text: string) {
+    const wanted = text.toLowerCase();
+    const decoder = new TextDecoder();
+    let recent = "";
+    let bytes = 0;
+    // Leaving the loop early also ends the download.
+    for await (const chunk of body) {
+        recent += decoder.decode(chunk, { stream: true }).toLowerCase();
+        if (recent.includes(wanted)) return true;
+        // The text may be split between two chunks.
+        recent = recent.slice(-wanted.length);
+        bytes += chunk.length;
+        if (bytes > MAX_SEARCHED_BYTES) break;
+    }
+    return false;
 }
 
 const openDowntime = {
