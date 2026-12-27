@@ -20,7 +20,7 @@ export function Page({
     children: React.ReactNode;
 }) {
     return (
-        <div className="mx-auto flex w-full max-w-[1232px] flex-col gap-8 px-[clamp(18px,4vw,56px)] pt-6 pb-16 md:pt-10">
+        <div className="mx-auto flex w-full max-w-[1232px] flex-col gap-8 px-[clamp(18px,4vw,56px)] pt-6 pb-16 md:pt-4">
             <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
                 <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-2.5">
                     {back && (
