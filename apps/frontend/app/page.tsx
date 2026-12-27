@@ -4,6 +4,7 @@ import { Hero } from "@/components/landing/hero";
 import { HeroDemo } from "@/components/landing/hero-demo";
 import { OutageStory } from "@/components/landing/outage-story";
 import { SmoothScroll } from "@/components/landing/smooth-scroll";
+import { StatusPreview } from "@/components/landing/status-preview";
 
 export default function HomePage() {
     return (
@@ -16,6 +17,7 @@ export default function HomePage() {
                 </Hero>
                 <OutageStory />
                 <Features />
+                <StatusPreview />
             </main>
         </>
     );
