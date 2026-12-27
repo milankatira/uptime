@@ -169,10 +169,7 @@ export default function WebsitePage() {
             }
         >
             {open.length > 0 && (
-                <IncidentList
-                    incidents={open}
-                    className="border-destructive/40 mb-8"
-                />
+                <IncidentList incidents={open} />
             )}
             <div className="mb-4">
                 <Segmented
