@@ -5,6 +5,7 @@ import {
     addressField,
     IntervalSelect,
     readWebsite,
+    type WebsiteInput,
 } from "@/components/website-fields";
 
 /** Adds a website, or edits the one given. */
@@ -13,8 +14,8 @@ export function WebsiteDialog({
     onSave,
     onClose,
 }: {
-    website?: { url: string; interval: number };
-    onSave: (website: { url: string; interval: number }) => Promise<unknown>;
+    website?: WebsiteInput;
+    onSave: (website: WebsiteInput) => Promise<unknown>;
     onClose: () => void;
 }) {
     return (
@@ -36,6 +37,20 @@ export function WebsiteDialog({
                 hint="You get an alert after two failed checks in a row."
             >
                 <IntervalSelect defaultValue={website?.interval} />
+            </Field>
+            <Field
+                id="keyword"
+                label="Page must contain (optional)"
+                hint="Counts as down when this text is missing. Text that JavaScript adds later isn't seen."
+            >
+                <Input
+                    id="keyword"
+                    name="keyword"
+                    placeholder="Add to cart"
+                    maxLength={200}
+                    autoComplete="off"
+                    defaultValue={website?.keyword ?? ""}
+                />
             </Field>
         </FormDialog>
     );

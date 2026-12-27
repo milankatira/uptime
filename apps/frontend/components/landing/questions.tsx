@@ -18,7 +18,7 @@ const QUESTIONS = [
     },
     {
         question: "What counts as down?",
-        answer: "No answer in time, a connection that fails, or any response with an error code of 400 or above.",
+        answer: "No answer in time, a connection that fails, or any response with an error code of 400 or above. You can also name text the page must contain, to catch pages that load but are broken.",
     },
     {
         question: "Which channels can I use?",

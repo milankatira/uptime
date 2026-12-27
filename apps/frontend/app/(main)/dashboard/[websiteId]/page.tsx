@@ -11,6 +11,7 @@ import {
 import { HistoryBars, Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
+import type { WebsiteInput } from "@/components/website-fields";
 import { forgetLoaded, useLoad } from "@/hooks/useLoad";
 import { useApi } from "@/lib/api";
 import {
@@ -43,9 +44,7 @@ const WebsiteDialog = dynamic(() =>
     import("@/components/website-dialog").then((file) => file.WebsiteDialog),
 );
 
-interface WebsiteSettings {
-    url: string;
-    interval: number;
+interface WebsiteSettings extends WebsiteInput {
     certificateExpiresAt: string | null;
 }
 
@@ -139,6 +138,7 @@ export default function WebsitePage() {
     }
 
     const { settings, recent, selected, errors, incidents } = data;
+    const secure = settings.url.startsWith("https:");
     const open = incidents.filter(isOpen);
     const outage = open.find(({ errorCode }) => errorCode === "WEBSITE_DOWN");
     const format = data.range === "30m" ? formatTime : formatDay;
@@ -240,12 +240,20 @@ export default function WebsitePage() {
                 </div>
             </Panel>
 
-            {settings.url.startsWith("https:") && (
-                <Panel className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 px-4 py-5 text-[15px] sm:px-6">
-                    <h2 className="font-medium">SSL certificate</h2>
-                    <CertificateStatus
-                        expiresAt={settings.certificateExpiresAt}
-                    />
+            {(secure || settings.keyword) && (
+                <Panel as="ul" className="text-[15px]">
+                    {secure && (
+                        <Watched label="SSL certificate">
+                            <CertificateStatus
+                                expiresAt={settings.certificateExpiresAt}
+                            />
+                        </Watched>
+                    )}
+                    {settings.keyword && (
+                        <Watched label="Page must contain">
+                            “{settings.keyword}”
+                        </Watched>
+                    )}
                 </Panel>
             )}
 
@@ -322,5 +330,20 @@ export default function WebsitePage() {
                 />
             )}
         </Page>
+    );
+}
+
+function Watched({
+    label,
+    children,
+}: {
+    label: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 px-4 py-[18px] sm:px-6">
+            <span className="text-muted-foreground">{label}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
+        </li>
     );
 }
