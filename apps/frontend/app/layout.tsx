@@ -3,13 +3,21 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { shadcn } from "@clerk/themes";
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
-import { Inter, Source_Serif_4 } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const sourceSerif = Source_Serif_4({
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
+const geistMono = Geist_Mono({
     subsets: ["latin"],
-    variable: "--font-source-serif",
+    variable: "--font-geist-mono",
+    // Only code samples use it, so it shouldn't compete with the page.
+    preload: false,
+});
+const instrumentSerif = Instrument_Serif({
+    subsets: ["latin"],
+    weight: "400",
+    style: "italic",
+    variable: "--font-instrument-serif",
 });
 
 const title = "Uptime: website monitoring and alerts";
@@ -31,7 +39,7 @@ export default function RootLayout({
     return (
         <html
             lang="en"
-            className={`${inter.variable} ${sourceSerif.variable}`}
+            className={`${geist.variable} ${geistMono.variable} ${instrumentSerif.variable}`}
             suppressHydrationWarning
         >
             <body>
