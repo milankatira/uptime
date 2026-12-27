@@ -1,4 +1,5 @@
 "use client";
+import { Italic } from "@/components/italic";
 import {
     Empty,
     LoadError,
@@ -73,8 +74,13 @@ export default function DashboardPage() {
     );
     return (
         <Page
-            title="Dashboard"
-            description={websites?.length ? summary(websites) : undefined}
+            title={
+                websites?.length ? (
+                    <Headline websites={websites} />
+                ) : (
+                    "Dashboard"
+                )
+            }
             actions={websites?.length ? add : undefined}
         >
             {data && websites?.length ? (
@@ -111,16 +117,38 @@ const order = ({ ticks }: Website) => ORDER[ticks[0]?.status ?? "none"];
 const mean = (numbers: number[]) =>
     numbers.reduce((sum, number) => sum + number, 0) / numbers.length;
 
-function summary(websites: Website[]) {
-    const down = websites.filter((site) => site.ticks[0]?.status === "Bad");
-    if (down.length === 1) return `${shortUrl(down[0].url)} is down.`;
-    if (down.length) return `${down.length} websites are down.`;
-    if (websites.some((site) => !site.ticks.length)) {
-        return "Waiting for the first checks.";
+/** Such as "4 sites up, one down", with the news in color. */
+function Headline({ websites }: { websites: Website[] }) {
+    const down = websites.filter(isDown).length;
+    const up = websites.filter((site) => site.ticks.length).length - down;
+    const count = (sites: number) => `${sites} site${sites === 1 ? "" : "s"}`;
+
+    if (down) {
+        return (
+            <>
+                {up > 0 && `${count(up)} up, `}
+                <Italic className="text-destructive">
+                    {up > 0
+                        ? down === 1
+                            ? "one down"
+                            : `${down} down`
+                        : `${count(down)} down`}
+                </Italic>
+            </>
+        );
     }
-    return websites.length === 1
-        ? "Your website is up."
-        : `All ${websites.length} websites are up.`;
+    if (up < websites.length) {
+        return (
+            <>
+                {count(websites.length)}, <Italic>waiting for checks</Italic>
+            </>
+        );
+    }
+    return (
+        <>
+            {count(up)}, <Italic>{up === 1 ? "up" : "all up"}</Italic>
+        </>
+    );
 }
 
 function Overview({
