@@ -7,18 +7,23 @@ import {
     Panel,
     Row,
 } from "@/components/page";
+import { HistoryBars } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { useLoad } from "@/hooks/useLoad";
 import { formatEvery } from "@/lib/format";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { HeartbeatStatus, type HeartbeatState } from "./heartbeat-status";
+import { HowItWorks } from "./how-it-works";
+import { reportBars, SHOWN_REPORTS, type Report } from "./reports";
 
 interface Heartbeat {
     id: string;
     name: string;
     interval: number;
     status: HeartbeatState;
+    /** The latest reports, newest first. An older API leaves them out. */
+    HeartbeatRecord?: Report[];
 }
 
 export default function HeartbeatsPage() {
@@ -42,29 +47,49 @@ export default function HeartbeatsPage() {
             actions={heartbeats?.length ? create : undefined}
         >
             {heartbeats?.length ? (
-                <Panel as="ul">
-                    {heartbeats
-                        .toSorted(
-                            (a, b) =>
-                                Number(a.status === "UP") -
-                                    Number(b.status === "UP") ||
-                                a.name.localeCompare(b.name),
-                        )
-                        .map((heartbeat) => (
-                            <Row
-                                key={heartbeat.id}
-                                href={`/heartbeats/${heartbeat.id}`}
-                                title={heartbeat.name}
-                                meta={`Runs ${formatEvery(heartbeat.interval)}`}
-                            >
-                                <span className="text-sm">
-                                    <HeartbeatStatus
-                                        status={heartbeat.status}
+                <>
+                    <Panel as="ul">
+                        {heartbeats
+                            .toSorted(
+                                (a, b) =>
+                                    Number(a.status === "UP") -
+                                        Number(b.status === "UP") ||
+                                    a.name.localeCompare(b.name),
+                            )
+                            .map((heartbeat) => (
+                                <Row
+                                    key={heartbeat.id}
+                                    href={`/heartbeats/${heartbeat.id}`}
+                                    title={heartbeat.name}
+                                    down={heartbeat.status === "DOWN"}
+                                    meta={`Runs ${formatEvery(heartbeat.interval)}`}
+                                    below={
+                                        <HistoryBars
+                                            length={SHOWN_REPORTS}
+                                            bars={reportBars(
+                                                heartbeat.HeartbeatRecord ?? [],
+                                            )}
+                                            className="mt-3 h-6 sm:hidden"
+                                        />
+                                    }
+                                >
+                                    <HistoryBars
+                                        length={SHOWN_REPORTS}
+                                        bars={reportBars(
+                                            heartbeat.HeartbeatRecord ?? [],
+                                        )}
+                                        className="hidden flex-[2_1_220px] sm:flex"
                                     />
-                                </span>
-                            </Row>
-                        ))}
-                </Panel>
+                                    <span className="w-18 shrink-0 text-sm">
+                                        <HeartbeatStatus
+                                            status={heartbeat.status}
+                                        />
+                                    </span>
+                                </Row>
+                            ))}
+                    </Panel>
+                    <HowItWorks />
+                </>
             ) : heartbeats ? (
                 <Empty title="No heartbeats yet" action={create}>
                     Create one, then call its link from a backup, cron job or
