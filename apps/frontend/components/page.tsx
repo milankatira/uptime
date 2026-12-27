@@ -18,29 +18,29 @@ export function Page({
     children: React.ReactNode;
 }) {
     return (
-        <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-8 sm:py-10">
-            {back && (
-                <Link
-                    href={back.href}
-                    className="text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1.5 text-sm transition-colors"
-                >
-                    <ArrowLeft className="size-4" />
-                    {back.label}
-                </Link>
-            )}
-            <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0">
-                    <h1 className="text-3xl font-medium tracking-tight break-words">
+        <div className="mx-auto flex w-full max-w-[1232px] flex-col gap-8 px-[clamp(18px,4vw,56px)] pt-6 pb-16 md:pt-10">
+            <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+                <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-2.5">
+                    {back && (
+                        <Link
+                            href={back.href}
+                            className="text-muted-foreground hover:text-foreground group inline-flex min-h-11 items-center gap-2 self-start text-sm transition-colors"
+                        >
+                            <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
+                            {back.label}
+                        </Link>
+                    )}
+                    <h1 className="text-[clamp(32px,3.4vw,44px)] leading-[1.08] font-semibold tracking-[-0.04em] [overflow-wrap:anywhere]">
                         {title}
                     </h1>
                     {description && (
-                        <div className="text-muted-foreground mt-2 max-w-prose text-sm leading-relaxed">
+                        <div className="text-muted-foreground max-w-[620px] leading-normal">
                             {description}
                         </div>
                     )}
                 </div>
                 {actions && (
-                    <div className="flex flex-wrap gap-2">{actions}</div>
+                    <div className="flex flex-wrap gap-2.5">{actions}</div>
                 )}
             </header>
             {children}
