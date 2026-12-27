@@ -1,6 +1,12 @@
 import { Row } from "@/components/page";
 import { HistoryBars, Status } from "@/components/status";
-import { formatDateTime, formatPercent, shortUrl, timeAgo } from "@/lib/format";
+import {
+    formatDateTime,
+    formatPercent,
+    formatSince,
+    shortUrl,
+    timeAgo,
+} from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export interface Website {
@@ -40,7 +46,7 @@ export function WebsiteRow({ website }: { website: Website }) {
                 ) : down ? (
                     <>
                         <Status tone="bad">Down</Status>
-                        <span>Since {timeAgo(downSince(website))}</span>
+                        <span>{formatSince(downSince(website))}</span>
                     </>
                 ) : (
                     <>
