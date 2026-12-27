@@ -19,6 +19,7 @@ export interface Website {
 }
 
 const SHOWN_CHECKS = 48;
+const SHOWN_ON_PHONES = 30;
 
 export const isDown = ({ ticks }: Website) => ticks[0]?.status === "Bad";
 
@@ -32,11 +33,25 @@ export function WebsiteRow({ website }: { website: Website }) {
     const { id, url, ticks, uptimePercentage } = website;
     const latest = ticks.at(0);
     const down = isDown(website);
+    const bars = ticks
+        .slice(0, SHOWN_CHECKS)
+        .reverse()
+        .map((tick) => ({
+            good: tick.status === "Good",
+            title: `${tick.status === "Good" ? "Up" : "Down"}, ${formatDateTime(tick.createdAt)}`,
+        }));
     return (
         <Row
             href={`/dashboard/${id}`}
             title={shortUrl(url)}
             down={down}
+            below={
+                <HistoryBars
+                    bars={bars.slice(-SHOWN_ON_PHONES)}
+                    length={SHOWN_ON_PHONES}
+                    className="mt-3 h-6 sm:hidden"
+                />
+            }
             meta={
                 !latest ? (
                     <>
@@ -57,15 +72,9 @@ export function WebsiteRow({ website }: { website: Website }) {
             }
         >
             <HistoryBars
-                className="hidden flex-[3_1_220px] sm:flex"
+                bars={bars}
                 length={SHOWN_CHECKS}
-                bars={ticks
-                    .slice(0, SHOWN_CHECKS)
-                    .reverse()
-                    .map((tick) => ({
-                        good: tick.status === "Good",
-                        title: `${tick.status === "Good" ? "Up" : "Down"}, ${formatDateTime(tick.createdAt)}`,
-                    }))}
+                className="hidden flex-[2_1_220px] sm:flex"
             />
             <Figure label="Response time" className="hidden lg:block">
                 {latest && !down ? `${Math.round(latest.latency)} ms` : "–"}

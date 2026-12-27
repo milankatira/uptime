@@ -105,6 +105,7 @@ export function Row({
     title,
     meta,
     down = false,
+    below,
     children,
 }: {
     href: string;
@@ -112,6 +113,8 @@ export function Row({
     meta: React.ReactNode;
     /** Tints the row, for things that need attention. */
     down?: boolean;
+    /** Sits below the title, across the row's text. */
+    below?: React.ReactNode;
     children?: React.ReactNode;
 }) {
     return (
@@ -131,6 +134,7 @@ export function Row({
                 <div className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[13px]">
                     {meta}
                 </div>
+                {below}
             </div>
             {children}
             <ChevronRight className="text-faint group-hover:text-foreground -mr-1 size-4 shrink-0 transition-[color,translate] group-hover:translate-x-0.5" />
