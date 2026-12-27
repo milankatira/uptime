@@ -1,31 +1,29 @@
+"use client";
+import { Switch as SwitchPrimitive } from "radix-ui";
+import * as React from "react";
+
 import { cn } from "@/lib/utils";
 
-export function Switch({
-    checked,
-    onCheckedChange,
+function Switch({
+    className,
     ...props
-}: Omit<React.ComponentProps<"button">, "onClick"> & {
-    checked: boolean;
-    onCheckedChange: (checked: boolean) => void;
-}) {
+}: React.ComponentProps<typeof SwitchPrimitive.Root>) {
     return (
-        <button
-            type="button"
-            role="switch"
-            aria-checked={checked}
-            onClick={() => onCheckedChange(!checked)}
+        <SwitchPrimitive.Root
+            data-slot="switch"
             className={cn(
-                "inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors focus-visible:rounded-full disabled:opacity-50",
-                checked ? "bg-primary" : "bg-input",
+                // The pseudo-element makes the target 44px tall.
+                "data-[state=checked]:bg-success data-[state=unchecked]:bg-no-data focus-visible:ring-ring/50 relative inline-flex h-[34px] w-[60px] shrink-0 items-center rounded-full p-1 transition-colors outline-none before:absolute before:-inset-y-1.5 before:inset-x-0 focus-visible:ring-[3px] disabled:opacity-50",
+                className,
             )}
             {...props}
         >
-            <span
-                className={cn(
-                    "size-5 rounded-full bg-white shadow-sm transition-transform",
-                    checked && "translate-x-5",
-                )}
+            <SwitchPrimitive.Thumb
+                data-slot="switch-thumb"
+                className="block size-[26px] rounded-full bg-white shadow-sm transition-transform duration-200 ease-out data-[state=checked]:translate-x-[26px]"
             />
-        </button>
+        </SwitchPrimitive.Root>
     );
 }
+
+export { Switch };

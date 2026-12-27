@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useLoad } from "@/hooks/useLoad";
+import { incidentsChanged } from "@/hooks/useOpenIncidents";
 import { useApi } from "@/lib/api";
 import { shortUrl } from "@/lib/format";
 import { toast } from "sonner";
@@ -32,14 +33,26 @@ export default function ReportDialog({
                     websiteId: form.get("websiteId") || undefined,
                 });
                 toast.success("Incident reported");
+                incidentsChanged();
                 await onReported();
             }}
         >
             <Field id="title" label="Title">
-                <Input id="title" name="title" required />
+                <Input
+                    id="title"
+                    name="title"
+                    placeholder="Checkout is slow"
+                    required
+                />
             </Field>
             <Field id="errorText" label="What happened?">
-                <Textarea id="errorText" name="errorText" rows={3} required />
+                <Textarea
+                    id="errorText"
+                    name="errorText"
+                    placeholder="Some customers can’t pay"
+                    rows={3}
+                    required
+                />
             </Field>
             <Field id="websiteId" label="Website (optional)">
                 <Select id="websiteId" name="websiteId">

@@ -1,26 +1,27 @@
-import { Slot } from "@radix-ui/react-slot";
+import { Slot } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-    "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+    "inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-transparent text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,opacity,scale] duration-150 outline-none focus-visible:rounded-full focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
     {
         variants: {
             variant: {
                 default:
-                    "bg-primary text-primary-foreground hover:bg-primary/90",
+                    "bg-primary text-primary-foreground hover:bg-primary/88",
                 destructive:
                     "bg-destructive text-background hover:bg-destructive/90",
-                outline: "bg-card border-input hover:bg-accent border",
-                ghost: "hover:bg-accent",
+                "destructive-outline":
+                    "border-destructive-line text-destructive hover:bg-destructive-soft",
+                outline: "bg-card border-border hover:bg-accent",
+                ghost: "text-muted-foreground hover:bg-accent hover:text-foreground",
             },
             size: {
-                default: "h-10 px-4",
-                sm: "h-8 px-3",
-                lg: "h-11 px-6 text-base",
-                icon: "size-10",
+                default: "h-11 px-[18px]",
+                lg: "h-[52px] px-[26px] text-base",
+                icon: "size-11",
             },
         },
         defaultVariants: {
@@ -40,7 +41,7 @@ function Button({
     VariantProps<typeof buttonVariants> & {
         asChild?: boolean;
     }) {
-    const Comp = asChild ? Slot : "button";
+    const Comp = asChild ? Slot.Root : "button";
 
     return (
         <Comp

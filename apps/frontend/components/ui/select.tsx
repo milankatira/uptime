@@ -9,10 +9,10 @@ export function Select({
     return (
         <div className={cn("relative", className)}>
             <select
-                className="border-input bg-card focus-visible:border-ring focus-visible:ring-ring/40 h-10 w-full appearance-none rounded-md border pr-9 pl-3 text-base outline-none focus-visible:ring-[3px] disabled:opacity-50 md:text-sm"
+                className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/30 h-12 w-full appearance-none rounded-lg border pr-10 pl-4 text-base outline-none focus-visible:ring-[3px] disabled:opacity-50 md:text-[15px]"
                 {...props}
             />
-            <ChevronDown className="text-muted-foreground pointer-events-none absolute top-3 right-3 size-4" />
+            <ChevronDown className="text-muted-foreground pointer-events-none absolute top-4 right-3.5 size-4" />
         </div>
     );
 }

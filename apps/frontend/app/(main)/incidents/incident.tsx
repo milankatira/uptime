@@ -40,36 +40,35 @@ export function incidentTitle({
     return title.replace(/https?:\/\/(\S+?)\/?(?=\s|$)/g, "$1");
 }
 
-export function IncidentList({
-    incidents,
-    className,
-}: {
-    incidents: Incident[];
-    className?: string;
-}) {
+export function IncidentList({ incidents }: { incidents: Incident[] }) {
     return (
-        <Panel as="ul" className={className}>
+        <Panel as="ul" className="@container">
             {incidents.map((incident) => (
                 <Row
                     key={incident.id}
                     href={`/incidents/${incident.id}`}
                     title={incidentTitle(incident)}
+                    down={incident.status === "Ongoing"}
                     meta={
                         <>
-                            <span>Started {timeAgo(incident.date)}</span>
-                            {incident.duration > 0 && (
-                                <span>
-                                    Lasted {formatSeconds(incident.duration)}
-                                </span>
-                            )}
-                            {incident.cause &&
-                                incident.errorCode !== "MANUAL" && (
-                                    <span>{incident.cause}</span>
-                                )}
+                            <span className="@md:hidden">
+                                <IncidentStatus status={incident.status} />
+                            </span>
+                            <span>
+                                {isOpen(incident) && "Started "}
+                                {timeAgo(incident.date)}
+                                {incident.duration > 0 &&
+                                    `, lasted ${formatSeconds(incident.duration)}`}
+                            </span>
+                            <span>
+                                {incident.errorCode === "MANUAL"
+                                    ? "Reported by hand"
+                                    : incident.cause}
+                            </span>
                         </>
                     }
                 >
-                    <span className="text-sm">
+                    <span className="hidden text-sm @md:inline">
                         <IncidentStatus status={incident.status} />
                     </span>
                 </Row>

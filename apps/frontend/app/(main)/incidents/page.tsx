@@ -1,7 +1,13 @@
 "use client";
-import { Empty, LoadError, LoadingRows, Page } from "@/components/page";
+import {
+    Empty,
+    LoadError,
+    LoadingRows,
+    Page,
+    Section,
+} from "@/components/page";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import { Segmented } from "@/components/ui/segmented";
 import { useLoad } from "@/hooks/useLoad";
 import { Plus } from "lucide-react";
@@ -16,6 +22,11 @@ const FILTERS = [
     { value: "open", label: "Open" },
     { value: "resolved", label: "Resolved" },
 ] as const;
+
+const GROUPS = [
+    { title: "Open", open: true },
+    { title: "Resolved", open: false },
+];
 
 export default function IncidentsPage() {
     const { data, error, reload } = useLoad("incidents", (api) =>
@@ -37,7 +48,7 @@ export default function IncidentsPage() {
     return (
         <Page
             title="Incidents"
-            description="One opens when a website fails two checks in a row or a heartbeat reports down, and closes when it recovers."
+            description="One opens after two failed checks in a row, or when a job reports a failure. It closes when things recover."
             actions={
                 <Button variant="outline" onClick={() => setReporting(true)}>
                     <Plus /> Report incident
@@ -57,24 +68,32 @@ export default function IncidentsPage() {
                 </Empty>
             ) : (
                 <>
-                    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
                         <Segmented
                             label="Show"
                             options={FILTERS}
                             value={filter}
                             onChange={setFilter}
                         />
-                        <Input
-                            type="search"
-                            aria-label="Search incidents"
-                            placeholder="Search incidents"
-                            className="sm:max-w-xs"
+                        <SearchInput
+                            label="Search incidents"
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
                         />
                     </div>
                     {found?.length ? (
-                        <IncidentList incidents={found} />
+                        GROUPS.map(({ title, open }) => {
+                            const group = found.filter(
+                                (incident) => isOpen(incident) === open,
+                            );
+                            return (
+                                group.length > 0 && (
+                                    <Section key={title} title={title}>
+                                        <IncidentList incidents={group} />
+                                    </Section>
+                                )
+                            );
+                        })
                     ) : (
                         <Empty
                             title={

@@ -6,6 +6,8 @@ const colors = {
     "--normal-bg": "var(--popover)",
     "--normal-text": "var(--popover-foreground)",
     "--normal-border": "var(--border)",
+    "--border-radius": "var(--radius-xl)",
+    fontFamily: "inherit",
 } as React.CSSProperties;
 
 export function Toaster() {

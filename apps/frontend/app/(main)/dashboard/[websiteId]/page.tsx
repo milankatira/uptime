@@ -17,10 +17,11 @@ import {
     formatDateTime,
     formatPercent,
     formatSeconds,
+    formatSince,
     shortUrl,
     timeAgo,
 } from "@/lib/format";
-import { ExternalLink, Pencil } from "lucide-react";
+import { ChevronRight, ExternalLink, Pencil } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -131,6 +132,7 @@ export default function WebsitePage() {
 
     const { recent, selected, errors, incidents } = data;
     const open = incidents.filter(isOpen);
+    const outage = open.find(({ errorCode }) => errorCode === "WEBSITE_DOWN");
     const format = data.range === "30m" ? formatTime : formatDay;
     const { bars, start } = HISTORY[data.range];
     const windows = selected.averagedTicks.toReversed();
@@ -149,7 +151,12 @@ export default function WebsitePage() {
                 ) : latest.status === "Good" ? (
                     <Status tone="good">Up</Status>
                 ) : (
-                    <Status tone="bad">Down</Status>
+                    <span className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                        <Status tone="bad">
+                            Down{outage && ` ${formatSince(outage.date)}`}
+                        </Status>
+                        {outage?.cause}
+                    </span>
                 )
             }
             actions={
@@ -169,19 +176,14 @@ export default function WebsitePage() {
             }
         >
             {open.length > 0 && (
-                <IncidentList
-                    incidents={open}
-                    className="border-destructive/40 mb-8"
-                />
+                <IncidentList incidents={open} />
             )}
-            <div className="mb-4">
-                <Segmented
-                    label="Time range"
-                    options={RANGES}
-                    value={range}
-                    onChange={setRange}
-                />
-            </div>
+            <Segmented
+                label="Time range"
+                options={RANGES}
+                value={range}
+                onChange={setRange}
+            />
             <Stats>
                 <Stat label="Uptime">
                     {windows.length
@@ -194,44 +196,43 @@ export default function WebsitePage() {
                 <Stat label="Checked every">
                     {formatSeconds(recent.interval)}
                 </Stat>
-                <Stat label="Checks so far">
+                <Stat label="Checks">
                     {selected.totalTicks.toLocaleString("en")}
                 </Stat>
             </Stats>
 
-            <Section title="History">
-                <Panel className="p-5">
+            <Panel className="flex flex-col gap-4.5 p-4 sm:p-6">
+                <h2 className="text-sm font-medium">Response time</h2>
+                {windows.length ? (
+                    <ResponseChart
+                        formatTime={format}
+                        points={windows.map((tick) => ({
+                            time: Date.parse(tick.windowStart),
+                            latency: tick.avgLatency,
+                            down: tick.status === "Bad",
+                        }))}
+                    />
+                ) : (
+                    <p className="text-muted-foreground flex h-60 items-center justify-center text-[15px]">
+                        No checks in this period.
+                    </p>
+                )}
+                <div className="flex flex-col gap-2.5">
                     <HistoryBars
+                        key={data.range}
                         length={bars}
+                        className="h-11 gap-1 sm:gap-[5px]"
                         bars={windows.slice(-bars).map((tick) => ({
                             good: tick.status === "Good",
                             title: `${tick.status === "Good" ? "Up" : "Down"}, ${format(Date.parse(tick.windowStart))}`,
                         }))}
                     />
-                    <div className="text-muted-foreground mt-2 flex justify-between text-xs">
+                    <div className="text-muted-foreground flex justify-between text-sm">
                         <span>{start}</span>
                         <span>Now</span>
                     </div>
-                </Panel>
-            </Section>
-
-            <Section title="Response time">
-                <Panel className="p-5 pl-2">
-                    {windows.length ? (
-                        <ResponseChart
-                            formatTime={format}
-                            points={windows.map((tick) => ({
-                                time: Date.parse(tick.windowStart),
-                                latency: tick.avgLatency,
-                            }))}
-                        />
-                    ) : (
-                        <p className="text-muted-foreground flex h-60 items-center justify-center text-sm">
-                            No checks in this period.
-                        </p>
-                    )}
-                </Panel>
-            </Section>
+                </div>
+            </Panel>
 
             <Section title="Past incidents">
                 {incidents.length > open.length ? (
@@ -241,20 +242,21 @@ export default function WebsitePage() {
                             .slice(0, 5)}
                     />
                 ) : (
-                    <Panel className="text-muted-foreground px-5 py-4 text-sm">
+                    <Panel className="text-muted-foreground px-6 py-5 text-[15px]">
                         None so far.
                     </Panel>
                 )}
                 {errors.length > 0 && (
-                    <details className="mt-4 text-sm">
-                        <summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer transition-colors">
+                    <details className="group mt-1 text-sm">
+                        <summary className="text-muted-foreground hover:text-foreground flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 transition-colors [&::-webkit-details-marker]:hidden">
+                            <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
                             Latest failed checks
                         </summary>
-                        <Panel as="ul" className="mt-3">
+                        <Panel as="ul" className="mt-2">
                             {errors.slice(0, 10).map(({ timestamp }) => (
                                 <li
                                     key={timestamp}
-                                    className="flex justify-between gap-4 px-5 py-3"
+                                    className="flex justify-between gap-4 px-6 py-3.5"
                                 >
                                     <span>{formatDateTime(timestamp)}</span>
                                     <span className="text-muted-foreground">
@@ -267,13 +269,12 @@ export default function WebsitePage() {
                 )}
             </Section>
 
-            <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t pt-6">
-                <p className="text-muted-foreground text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t pt-6">
+                <p className="text-muted-foreground text-[15px]">
                     Stop checks and alerts, and remove it from your dashboard.
                 </p>
                 <Button
-                    variant="outline"
-                    className="text-destructive"
+                    variant="destructive-outline"
                     onClick={() => setDeleting(true)}
                 >
                     Stop monitoring

@@ -53,3 +53,19 @@ export const shortUrl = (url: string) =>
 /** 100% only when nothing failed, so 99.99 never rounds up to it. */
 export const formatPercent = (percent: number) =>
     percent === 100 ? "100%" : `${Math.min(percent, 99.9).toFixed(1)}%`;
+
+/** How long something has lasted, such as "for 8 minutes". */
+export function formatSince(date: string | Date) {
+    const seconds = (Date.now() - new Date(date).getTime()) / 1000;
+    if (seconds < 60) return "just now";
+    const unit = seconds < 3570 ? 60 : seconds < 84_600 ? 3600 : 86_400;
+    return `for ${formatSeconds(Math.round(seconds / unit) * unit)}`;
+}
+
+/** For example "Wed, Jan 6". */
+export const formatWeekday = (date: string | Date) =>
+    new Date(date).toLocaleDateString("en", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+    });

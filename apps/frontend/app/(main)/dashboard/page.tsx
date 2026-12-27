@@ -1,51 +1,36 @@
 "use client";
+import { Italic } from "@/components/italic";
 import {
     Empty,
     LoadError,
     LoadingRows,
     Page,
     Panel,
-    Row,
     Section,
     Stat,
     Stats,
 } from "@/components/page";
-import { HistoryBars, Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import { useLoad } from "@/hooks/useLoad";
 import { useApi } from "@/lib/api";
-import {
-    formatDateTime,
-    formatEvery,
-    formatPercent,
-    shortUrl,
-    timeAgo,
-} from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatPercent, shortUrl } from "@/lib/format";
 import { CreateOrganization, useUser } from "@clerk/nextjs";
 import { Plus } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import type { HeartbeatState } from "../heartbeats/heartbeat-status";
 import { IncidentList, isOpen, type Incident } from "../incidents/incident";
+import { ComingUp } from "./coming-up";
+import { FirstVisit } from "./first-visit";
+import { isDown, WebsiteRow, type Website } from "./website-row";
 
 // Loads when it is first opened.
 const WebsiteDialog = dynamic(() =>
     import("@/components/website-dialog").then((file) => file.WebsiteDialog),
 );
-
-interface Website {
-    id: string;
-    url: string;
-    interval: number;
-    uptimePercentage: number;
-    /** Newest first. */
-    ticks: { createdAt: string; latency: number; status: "Good" | "Bad" }[];
-}
-
-const SHOWN_CHECKS = 30;
 
 export default function DashboardPage() {
     const api = useApi();
@@ -76,12 +61,22 @@ export default function DashboardPage() {
     if (user?.organizationMemberships.length === 0) {
         return (
             <Page
-                title="Create an organization"
-                description="Websites belong to an organization, so you can share them with your team."
+                title={
+                    <>
+                        First, name your <Italic>organization</Italic>
+                    </>
+                }
+                description="Your websites, jobs and incidents belong to it. You can invite people later."
             >
                 <CreateOrganization />
             </Page>
         );
+    }
+
+    async function addWebsite(website: { url: string; interval: number }) {
+        await api.post("/website", website);
+        toast.success(`Monitoring ${shortUrl(website.url)}`);
+        await reload();
     }
 
     const websites = data?.websites;
@@ -92,17 +87,28 @@ export default function DashboardPage() {
     );
     return (
         <Page
-            title="Dashboard"
-            description={websites?.length ? summary(websites) : undefined}
+            title={
+                websites?.length ? (
+                    <Headline websites={websites} />
+                ) : websites ? (
+                    <>
+                        Nothing to watch <Italic>yet</Italic>
+                    </>
+                ) : (
+                    "Dashboard"
+                )
+            }
+            description={
+                websites && !websites.length
+                    ? "Add your first website to start checking it."
+                    : undefined
+            }
             actions={websites?.length ? add : undefined}
         >
             {data && websites?.length ? (
                 <Overview websites={websites} open={data.open} />
             ) : websites ? (
-                <Empty title="Add your first website" action={add}>
-                    We&apos;ll check it on a schedule and tell you when it stops
-                    responding.
-                </Empty>
+                <FirstVisit onSave={addWebsite} />
             ) : error ? (
                 <LoadError message={error} onRetry={reload} />
             ) : (
@@ -112,11 +118,7 @@ export default function DashboardPage() {
             {adding && (
                 <WebsiteDialog
                     onClose={() => setAdding(false)}
-                    onSave={async (website) => {
-                        await api.post("/website", website);
-                        toast.success(`Monitoring ${shortUrl(website.url)}`);
-                        await reload();
-                    }}
+                    onSave={addWebsite}
                 />
             )}
         </Page>
@@ -130,16 +132,38 @@ const order = ({ ticks }: Website) => ORDER[ticks[0]?.status ?? "none"];
 const mean = (numbers: number[]) =>
     numbers.reduce((sum, number) => sum + number, 0) / numbers.length;
 
-function summary(websites: Website[]) {
-    const down = websites.filter((site) => site.ticks[0]?.status === "Bad");
-    if (down.length === 1) return `${shortUrl(down[0].url)} is down.`;
-    if (down.length) return `${down.length} websites are down.`;
-    if (websites.some((site) => !site.ticks.length)) {
-        return "Waiting for the first checks.";
+/** Such as "4 sites up, one down", with the news in color. */
+function Headline({ websites }: { websites: Website[] }) {
+    const down = websites.filter(isDown).length;
+    const up = websites.filter((site) => site.ticks.length).length - down;
+    const count = (sites: number) => `${sites} site${sites === 1 ? "" : "s"}`;
+
+    if (down) {
+        return (
+            <>
+                {up > 0 && `${count(up)} up, `}
+                <Italic className="text-destructive">
+                    {up > 0
+                        ? down === 1
+                            ? "one down"
+                            : `${down} down`
+                        : `${count(down)} down`}
+                </Italic>
+            </>
+        );
     }
-    return websites.length === 1
-        ? "Your website is up."
-        : `All ${websites.length} websites are up.`;
+    if (up < websites.length) {
+        return (
+            <>
+                {count(websites.length)}, <Italic>waiting for checks</Italic>
+            </>
+        );
+    }
+    return (
+        <>
+            {count(up)}, <Italic>{up === 1 ? "up" : "all up"}</Italic>
+        </>
+    );
 }
 
 function Overview({
@@ -149,6 +173,9 @@ function Overview({
     websites: Website[];
     open: Incident[];
 }) {
+    const { data: heartbeats } = useLoad("heartbeats", (api) =>
+        api.get<{ status: HeartbeatState }[]>("/heartbeat"),
+    );
     const [search, setSearch] = useState("");
     const checked = websites.filter((site) => site.ticks.length);
     const responses = checked.flatMap(({ ticks }) =>
@@ -167,9 +194,6 @@ function Overview({
     return (
         <>
             <Stats>
-                <Stat label="Up now" note={`of ${websites.length}`}>
-                    {responses.length}
-                </Stat>
                 <Stat label="Average uptime">
                     {checked.length
                         ? formatPercent(
@@ -185,37 +209,21 @@ function Overview({
                         : "–"}
                 </Stat>
                 <Stat label="Open incidents">{open.length}</Stat>
+                <Stat label="Jobs reporting">
+                    {!heartbeats
+                        ? "–"
+                        : heartbeats.length
+                          ? `${heartbeats.filter((job) => job.status === "UP").length} of ${heartbeats.length} up`
+                          : "None yet"}
+                </Stat>
             </Stats>
-
-            {open.length > 0 && (
-                <Section
-                    title="Needs attention"
-                    actions={
-                        open.length > 3 && (
-                            <Button variant="ghost" size="sm" asChild>
-                                <Link href="/incidents">
-                                    See all {open.length}
-                                </Link>
-                            </Button>
-                        )
-                    }
-                >
-                    <IncidentList
-                        incidents={open.slice(0, 3)}
-                        className="border-destructive/40"
-                    />
-                </Section>
-            )}
 
             <Section
                 title="Websites"
                 actions={
                     websites.length > 5 && (
-                        <Input
-                            type="search"
-                            aria-label="Search websites"
-                            placeholder="Search websites"
-                            className="sm:max-w-xs"
+                        <SearchInput
+                            label="Search websites"
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
                         />
@@ -234,72 +242,27 @@ function Overview({
                     </Empty>
                 )}
             </Section>
+
+            <div className="flex flex-wrap gap-6">
+                {open.length > 0 && (
+                    <div className="min-w-0 flex-[3_1_300px] sm:flex-[3_1_460px]">
+                        <Section
+                            title="Needs attention"
+                            actions={
+                                <Link
+                                    href="/incidents"
+                                    className="text-muted-foreground hover:text-foreground py-3 text-sm transition-colors"
+                                >
+                                    All incidents
+                                </Link>
+                            }
+                        >
+                            <IncidentList incidents={open.slice(0, 3)} />
+                        </Section>
+                    </div>
+                )}
+                <ComingUp className="min-w-0 flex-[2_1_300px]" />
+            </div>
         </>
-    );
-}
-
-function WebsiteRow({
-    website: { id, url, interval, ticks, uptimePercentage },
-}: {
-    website: Website;
-}) {
-    const latest = ticks.at(0);
-    return (
-        <Row
-            href={`/dashboard/${id}`}
-            title={shortUrl(url)}
-            meta={
-                <>
-                    {!latest ? (
-                        <Status tone="none">Not checked yet</Status>
-                    ) : latest.status === "Good" ? (
-                        <Status tone="good">Up</Status>
-                    ) : (
-                        <Status tone="bad">Down</Status>
-                    )}
-                    {latest && <span>Checked {timeAgo(latest.createdAt)}</span>}
-                    <span className="hidden sm:inline">
-                        Checks {formatEvery(interval)}
-                    </span>
-                </>
-            }
-        >
-            <HistoryBars
-                className="hidden h-7 w-44 lg:flex"
-                length={SHOWN_CHECKS}
-                bars={ticks
-                    .slice(0, SHOWN_CHECKS)
-                    .reverse()
-                    .map((tick) => ({
-                        good: tick.status === "Good",
-                        title: `${tick.status === "Good" ? "Up" : "Down"}, ${formatDateTime(tick.createdAt)}`,
-                    }))}
-            />
-            <Figure label="response" className="hidden sm:block">
-                {latest?.status === "Good"
-                    ? `${Math.round(latest.latency)} ms`
-                    : "–"}
-            </Figure>
-            <Figure label="uptime">
-                {latest ? formatPercent(uptimePercentage) : "–"}
-            </Figure>
-        </Row>
-    );
-}
-
-function Figure({
-    label,
-    className,
-    children,
-}: {
-    label: string;
-    className?: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <div className={cn("w-16 shrink-0 text-right", className)}>
-            <div className="text-sm font-medium tabular-nums">{children}</div>
-            <div className="text-muted-foreground text-xs">{label}</div>
-        </div>
     );
 }
