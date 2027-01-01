@@ -1,6 +1,9 @@
 import { FoldButton } from "./fold-button";
 import { Sidebar } from "./sidebar";
 import { SignedIn } from "./signed-in";
+import { NO_INDEX } from "@/lib/site";
+
+export const metadata = { title: "Dashboard | Uptime", robots: NO_INDEX };
 
 export default function MainLayout({
     children,

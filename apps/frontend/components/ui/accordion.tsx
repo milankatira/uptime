@@ -54,16 +54,21 @@ function AccordionContent({
     return (
         <AccordionPrimitive.Content
             data-slot="accordion-content"
-            className="data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down overflow-hidden"
+            // Closed text stays in the HTML, so search engines can read it. It
+            // is hidden from everyone else, screen readers included.
+            forceMount
+            className="grid transition-[grid-template-rows,visibility] duration-200 ease-out data-[state=closed]:invisible data-[state=closed]:grid-rows-[0fr] data-[state=open]:grid-rows-[1fr]"
             {...props}
         >
-            <div
-                className={cn(
-                    "text-muted-foreground pr-10 pb-7 leading-relaxed",
-                    className,
-                )}
-            >
-                {children}
+            <div className="min-h-0 overflow-hidden">
+                <div
+                    className={cn(
+                        "text-muted-foreground pr-10 pb-7 leading-relaxed",
+                        className,
+                    )}
+                >
+                    {children}
+                </div>
             </div>
         </AccordionPrimitive.Content>
     );

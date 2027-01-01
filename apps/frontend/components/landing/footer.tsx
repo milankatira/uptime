@@ -2,8 +2,9 @@ import { Logo } from "@/components/logo";
 import Link from "next/link";
 
 const LINKS = [
-    { label: "Features", href: "#features" },
-    { label: "Questions", href: "#questions" },
+    { label: "Features", href: "/#features" },
+    { label: "Questions", href: "/#questions" },
+    { label: "Cron job monitoring", href: "/cron-job-monitoring" },
     { label: "Sign in", href: "/sign-in" },
 ];
 
