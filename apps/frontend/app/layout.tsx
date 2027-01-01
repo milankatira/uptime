@@ -2,6 +2,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { appearance, localization } from "@/lib/clerk";
 import { ClerkProvider } from "@clerk/nextjs";
 import { RESTORE_CHOICES } from "@/lib/saved-choices";
+import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
@@ -21,15 +22,11 @@ const instrumentSerif = Instrument_Serif({
     variable: "--font-instrument-serif",
 });
 
-const title = "Uptime: website monitoring and alerts";
-const description =
-    "Uptime checks your websites and tells you by email, Slack or Discord when one goes down.";
-
 export const metadata: Metadata = {
-    metadataBase: new URL("https://uptime.milankatira.com"),
-    title,
-    description,
-    openGraph: { title, description, type: "website", siteName: "Uptime" },
+    metadataBase: new URL(SITE_URL),
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    applicationName: "Uptime",
 };
 
 export default function RootLayout({
