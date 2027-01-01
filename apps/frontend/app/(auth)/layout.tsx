@@ -1,6 +1,9 @@
 import { SlackIcon } from "@/components/brand-icons";
 import { Italic } from "@/components/italic";
 import { Logo, LogoMark } from "@/components/logo";
+import { NO_INDEX } from "@/lib/site";
+
+export const metadata = { robots: NO_INDEX };
 
 /** The form on the left, and what an alert looks like on the right. */
 export default function AuthLayout({
